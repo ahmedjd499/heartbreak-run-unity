@@ -149,6 +149,7 @@ OUTFITS = {
     "black": dict(top="#33323F", leg="#282733", arm="#33323F", shoe="#16151C", hand=PAL["skin"]),
     "armor": dict(top="#33323F", leg="#282733", arm="#33323F", shoe="#3D4C69", hand="#3D4C69"),
     "ninja": dict(top="#33323F", leg="#282733", arm="#33323F", shoe="#3D4C69", hand="#3D4C69"),
+    "bare": dict(top="#33323F", leg="#282733", arm="#33323F", shoe="#3D4C69", hand="#3D4C69"),
     "lina": dict(top=PAL["coral"], leg=PAL["skin"], arm=PAL["skin"], shoe="#C43D5F", hand=PAL["skin"]),
     "guard": dict(top="#B5303F", leg="#3A2A3A", arm="#8E2433", shoe="#241A28", hand="#3A2A3A"),
     "boss": dict(top="#3E2A5C", leg="#2A1D40", arm="#4B3470", shoe="#1A1228", hand="#1A1228"),
@@ -159,6 +160,26 @@ def knife(c, h, a=90):
     c.line([h, limb(h, a, 8)], 5, PAL["gold"], 2.2)
     b = limb(h, a, 9)
     c.poly([limb(b, a + 90, 5), limb(b, a, 26), limb(b, a - 90, 5)], "#DDE7F2", 2.4)
+
+
+def katana(c, h, a):
+    c.line([limb(h, a + 180, 9), limb(h, a, 8)], 6, PAL["red"], 2.4)
+    b, t = limb(h, a, 12), limb(h, a + 4, 74)
+    c.poly([limb(b, a + 90, 3.5), limb(limb(h, a + 2, 52), a + 90, 4.5), t, limb(b, a - 90, 3.5)], "#DDE7F2", 2.4)
+    c.line([limb(b, a + 90, 8), limb(b, a - 90, 8)], 4, PAL["gold"], 2.2)
+
+
+def cowl(c, x, y, k=1.0):
+    """The ninja mask when nobody is wearing it."""
+    c.poly([(x - 20 * k, y - 12 * k), (x - 22 * k, y + 8 * k), (x, y + 20 * k), (x + 22 * k, y + 8 * k), (x + 19 * k, y - 13 * k), (x, y - 8 * k)], "#33323F", 3, 4, True)
+    c.line([(x - 20 * k, y + 5 * k), (x + 20 * k, y + 5 * k)], 8 * k, PAL["red"], 2.6)
+    c.oval((x + 4 * k, y + 5 * k), 5 * k, 4.5 * k, PAL["steel"], 2)
+
+
+def tumbler(c, h):
+    x, y = h[0] + 6, h[1] - 4
+    c.poly([(x - 8, y + 19), (x - 6, y), (x + 7, y), (x + 9, y + 19)], "#E4F1FA", 2.4)
+    c.poly([(x - 6.5, y + 11), (x - 5, y + 1.5), (x + 6, y + 1.5), (x + 7.5, y + 11)], "#E8963A", 0)
 
 
 def figure(c, kind, pose, mood="happy", ph=0.0):
@@ -177,7 +198,7 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
 
     hp = T(2, TORSO + HEAD * .82)
     wave = math.sin(ph * 2 * math.pi)
-    armored = kind in ("armor", "ninja", "guard")
+    armored = kind in ("armor", "ninja", "bare", "guard")
     trim = PAL["gold"] if kind == "guard" else PAL["steel"]
 
     def leg(i):
@@ -205,15 +226,16 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
     if kind == "lina":
         c.poly([(hp[0] - 4, hp[1] + 32), (hp[0] - 36, hp[1] + 14), (hp[0] - 40 - 4 * wave, hp[1] - 24), (hp[0] - 30 - 6 * wave, hp[1] - 58),
                 (hp[0] - 8, hp[1] - 52), (hp[0] + 6, hp[1] - 20)], "#3B2338", 3, 4, True)
-    if kind == "ninja":
+    if kind in ("ninja", "bare"):
         if p.get("fast"):
             tail = [T(-6, TORSO), T(-26, TORSO + 4 + 5 * wave), T(-46, TORSO - 2 - 6 * wave), T(-66, TORSO + 3 + 8 * wave)]
         else:
             tail = [T(-6, TORSO), T(-18, TORSO - 10), T(-24 - 3 * wave, TORSO - 24), T(-28 + 3 * wave, TORSO - 38)]
         c.line(tail, 9, PAL["cyan"], 3, 2)
         c.line([T(24, 2), T(-34, TORSO - 4)], 7, "#5A5780")
-        c.line([T(-38, TORSO - 2), T(-56, TORSO + 8)], 7, PAL["red"])
-        c.oval(T(-36, TORSO - 3), 3.5, 8, PAL["gold"], 2.5, 0, 28)
+        if "katana" not in p:
+            c.line([T(-38, TORSO - 2), T(-56, TORSO + 8)], 7, PAL["red"])
+            c.oval(T(-36, TORSO - 3), 3.5, 8, PAL["gold"], 2.5, 0, 28)
     if kind == "boss":
         c.poly([T(-14, TORSO + 4), T(-34, 10 + 4 * wave), T(-46 - 5 * wave, -32), T(-20, -26 + 3 * wave), T(6, -30), T(16, TORSO)],
                "#2A1D40", 3, 5, True)
@@ -232,7 +254,7 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
     if kind == "suit":
         c.poly([T(1, TORSO), T(7, 14), T(14, TORSO)], "#FFFFFF", 0)
         c.poly([T(6, TORSO - 2), T(5, 20), T(8, 14), T(11, 20), T(10, TORSO - 2)], PAL["red"], 0)
-    if kind in ("armor", "ninja"):
+    if kind in ("armor", "ninja", "bare"):
         c.poly([T(-13, TORSO - 2), T(-12, 14), T(2, 9), T(14, 14), T(15, TORSO - 2)], PAL["steel"], 2.6, 5)
         c.line([T(2, 11), T(2, TORSO - 3)], 2, mix(PAL["steel"], INK, .5), 0)
         c.line([T(-12, 3), T(12, 3)], 6, PAL["red"], 2.4)
@@ -242,12 +264,15 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
     if kind == "boss":
         c.line([T(-b, 4), T(b, 4)], 7, PAL["gold"], 2.4)
         c.line([T(-9, TORSO - 2), T(6, 8)], 4, "#6A4A9C", 0)
-    if kind == "ninja":
+    if kind in ("ninja", "bare"):
         c.line([T(-10, TORSO), T(13, TORSO - 1)], 12, PAL["cyan"], 3, 3)
+
+    if p.get("wound"):
+        c.poly([T(-9, 26), T(-3, 33), T(6, 30), T(10, 22), T(5, 12), T(2, 4), T(-2, 13), T(-8, 18)], "#8E1526", 0, 0, True)
 
     # head
     x, y = hp
-    if kind in ("suit", "black", "armor"):
+    if kind in ("suit", "black", "armor", "bare"):
         c.oval(hp, HEAD, HEAD * .94, PAL["skin"], 3, 5)
         c.poly([(x - 34, y - 6), (x - 37, y + 14), (x - 22, y + 34), (x + 4, y + 41), (x + 28, y + 30), (x + 34, y + 12), (x + 22, y + 17),
                 (x + 12, y + 12), (x - 2, y + 18), (x - 14, y + 8), (x - 20, y - 4), (x - 26, y - 14)], PAL["hair"], 3, 4, True)
@@ -294,6 +319,9 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
         c.poly([(x - 3, y + 7), (x + 8, y + 3), (x + 6, y - 2), (x - 2, y - 1)], PAL["red"], 1.6)
         c.poly([(x + 13, y + 3), (x + 24, y + 7), (x + 22, y - 1), (x + 14, y - 2)], PAL["red"], 1.6)
         c.line([(x + 3, y - 13), (x + 9, y - 10), (x + 18, y - 13)], 2.6, INK, 0)
+        if p.get("hurt"):  # plasters from the fight
+            c.line([(x - 26, y + 14), (x - 10, y + 28)], 8, "#F0C9A0", 2.4)
+            c.line([(x - 25, y + 28), (x - 11, y + 14)], 8, "#F0C9A0", 2.4)
 
     # front arm and what it holds
     h = arm(0)
@@ -305,6 +333,15 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
         c.poly([(h[0] + 2, h[1] - 1), (h[0] + 16, h[1] - 1), (h[0] + 16, h[1] + 9), (h[0] + 2, h[1] + 9)], PAL["red"], 2.4)
         c.oval((h[0] + 9, h[1] + 15), 4, 4, PAL["gold"], 2)
         c.oval((h[0] + 9, h[1] + 20), 3, 3, "#E8FBFF", 1.6)
+    if "katana" in p:
+        katana(c, h, p["katana"])
+    if p.get("mask"):
+        cowl(c, h[0] + 3, h[1] - 12, .8)
+    if p.get("glass"):
+        tumbler(c, h)
+        c.line([(h[0] + 1, h[1] + 1), (h[0] + 11, h[1] + 2)], 5, o["hand"], 2)
+    if p.get("star"):
+        shuriken(c, 15, (h[0] + 5, h[1] + 4))
     if p.get("knife"):
         knife(c, h, 60)
     if kind == "guard":
@@ -364,10 +401,76 @@ def characters():
                                                 arms=((140 - 30 * i, 160), (-130 + 40 * i, -150)), toe=-10), "shout", i / 2)
     for i, (a, l, kn) in enumerate((((-60, 10), -8, True), ((150, 175), 0, True), ((95, 88), 16, False))):
         frame(f"boss_throw_{i}", "boss", dict(lean=l, legs=((24, 6), (-22, -34)), arms=(a, (-30, 10)), knife=kn), "angry", i / 3, 384, 1.7)
+    cutscene_frames(idle)
     frame("boss_hurt_0", "boss", dict(lean=-18, legs=((40, 16), (8, -20)), arms=((110, 140), (70, 110))), "angry", .4, 384, 1.7)
 
 
+def cutscene_frames(idle):
+    """Poses only the cutscenes use. "bare" is the ninja with the mask off."""
+    for i, (a, l) in enumerate((((40, 130), 4), ((60, 120), 8), ((105, 120), -8))):
+        frame(f"suit_tear_{i}", "suit", dict(lean=l, arms=(a, (-a[0], -a[1] + (0 if i == 2 else 160)))), "angry", i / 3)
+    for i in range(2):
+        frame(f"black_brace_{i}", "black", dict(lean=-5 - 2 * i, legs=((20, 2), (-20, -26)), arms=((98 + 4 * i, 112), (-98 - 4 * i, -112))), "angry", i / 2)
+    for i, a in enumerate(((30, 90), (48, 150), (52, 160))):
+        frame(f"armor_fist_{i}", "armor", dict(lean=2, arms=(a, (-16, 4))), "angry", i / 3)
+    draw = (((170, 210), None, -6), ((165, 190), 200, -4), ((120, 110), 80, 14), ((84, 74), 62, 20), ((84, 74), 60, 20))
+    for i, (a, k, l) in enumerate(draw):
+        kw = {} if k is None else dict(katana=k)
+        frame(f"ninja_draw_{i}", "ninja", dict(lean=l, legs=((34, 8), (-28, -38)), arms=(a, (-60, -20)), fast=True, **kw), "angry", i / 5, 384)
+    frame("ninja_unmask_0", "ninja", dict(arms=((60, 140), (-12, 4))), "happy", 0)
+    frame("ninja_unmask_1", "ninja", dict(lean=4, arms=((95, 165), (-12, 4))), "shut", .2)
+    frame("ninja_unmask_2", "bare", dict(lean=-6, arms=((130, 110), (-14, 4)), mask=True), "shut", .4)
+    frame("ninja_unmask_3", "bare", dict(lean=0, arms=((50, 60), (-12, 4)), mask=True), "happy", .6)
+    for i in range(4):
+        frame(f"bare_idle_{i}", "bare", idle(i), "happy", i / 4)
+        frame(f"bare_sad_{i}", "bare", idle(i, arms=((6, 12), (-8, 2)), lean=5), "sad", i / 4)
+        frame(f"bare_angry_{i}", "bare", idle(i, arms=((34, 60), (-30, 10)), star=True), "angry", i / 4)
+        frame(f"bare_glass_{i}", "bare", idle(i, arms=((58 + math.sin(i * math.pi / 2), 112), (-12, 4))) | dict(glass=True), "sad", i / 4)
+        frame(f"boss_glass_{i}", "boss", idle(i, arms=((58 + math.sin(i * math.pi / 2), 112), (-12, 4))) | dict(glass=True, hurt=True), "angry", i / 4, 384, 1.7)
+    for i, a in enumerate(((60, 140), (82, 168), (84, 172), (60, 140))):
+        frame(f"bare_sip_{i}", "bare", dict(lean=-3 * (i in (1, 2)), arms=(a, (-12, 4)), glass=True), "shut", i / 4)
+        frame(f"boss_sip_{i}", "boss", dict(lean=-3 * (i in (1, 2)), arms=(a, (-12, 4)), glass=True, hurt=True), "angry", i / 4, 384, 1.7)
+    for i, a in enumerate(((70, 118), (88, 104), (80, 108))):
+        frame(f"bare_toast_{i}", "bare", dict(lean=4 * i, arms=(a, (-12, 4)), glass=True), "sad", i / 4)
+        frame(f"boss_toast_{i}", "boss", dict(lean=4 * i, arms=(a, (-12, 4)), glass=True, hurt=True), "angry", i / 4, 384, 1.7)
+    frame("bare_throw_0", "bare", dict(lean=-8, legs=((24, 6), (-22, -34)), arms=((150, 190), (30, 60)), star=True), "angry", 0)
+    frame("bare_throw_1", "bare", dict(lean=18, legs=((24, 6), (-22, -34)), arms=((92, 88), (-50, -10)), fast=True), "angry", .5)
+    frame("lina_fall_0", "lina", dict(lean=-16, legs=((26, 8), (4, -18)), arms=((100, 130), (70, 110)), wound=True), "shout", .2)
+    frame("lina_fall_1", "lina", dict(lean=0, legs=((7, 3), (-9, -14)), arms=((34, 52), (-46, -30)), wound=True, toe=-20), "shut", .2)
+    for i in range(6):
+        frame(f"lina_walk_{i}", "lina", run_pose(i, 6, 24, 2, .3), "sad", i / 3)
+
+
 # ------------------------------------------------------------------ props
+def car(full):
+    """The getaway car, facing right. Wheels are separate sprites so they can spin."""
+    k, ox, oy = 1.35, 288, 10
+    c = Canvas(576, 264, ox, oy, k)
+    c.poly([(-196, 34), (-198, 90), (-122, 106), (-86, 162), (54, 162), (100, 106), (180, 94), (197, 70), (197, 34)], "#33284E", 4, 10)
+    windows = [[(-104, 108), (-74, 150), (-20, 150), (-20, 108)], [(-8, 108), (-8, 150), (46, 150), (80, 108)]]
+    for w in windows:
+        c.poly(w, "#4F6C8C", 3.5)
+    if full:
+        for w, x, kind, mood, kk in ((windows[0], -52, "lina", "shout", .86), (windows[1], 26, "boss", "angry", .74)):
+            t = Canvas(576, 264, ox + x * k, oy + 127 * k - 118 * kk, kk)
+            figure(t, kind, dict(arms=((120, 160), (-20, 0))) if kind == "lina" else {}, mood)
+            m = Image.new("L", c.img.size, 0)
+            ImageDraw.Draw(m).polygon([c.pt(q) for q in w], fill=255)
+            c.img.paste(t.img, (0, 0), ImageChops.multiply(m, t.img.getchannel("A")))
+    for w in windows:
+        c.line([(w[0][0] + 22, 114), (w[0][0] + 40, 144)] if w is windows[0] else [(40, 114), (28, 144)], 4, "#A9C8E0", 0)
+    c.line([(-192, 72), (192, 72)], 5, "#6A4A9C", 0)
+    c.line([(-14, 44), (-14, 104)], 3, INK, 0)
+    for x in (-34, 22):
+        c.line([(x, 88), (x + 12, 88)], 4, PAL["steel"], 2)
+    c.oval((190, 80), 8, 11, "#FFE9B0", 3)
+    c.oval((-194, 80), 5, 10, PAL["red"], 3)
+    c.line([(-200, 40), (200, 40)], 9, "#6C7A96", 3, 2)
+    for x in (-118, 118):
+        c.oval((x, 36), 36, 36, INK, 0)
+    c.save("Props/car_full" if full else "Props/car")
+
+
 def prop(name, w, h, fn, oy=0):
     c = Canvas(w, h, None, oy)
     fn(c)
@@ -539,14 +642,63 @@ def props():
     prop("bench", 144, 80, bench, 5)
 
     def stand(c):
-        c.line([(0, 4), (0, 132)], 8, "#6E4026", 3)
+        c.line([(0, 4), (0, 146)], 8, "#6E4026", 3)
         c.line([(-30, 5), (30, 5)], 10, "#6E4026", 3)
-        c.line([(-34, 124), (34, 124)], 8, "#6E4026", 3)
-        c.poly([(-30, 122), (-24, 66), (0, 58), (24, 66), (30, 122)], PAL["steel"], 3.5, 7)
-        c.oval((0, 150), 22, 20, "#33323F", 3.5, 5)
-        c.line([(-21, 154), (21, 154)], 8, PAL["red"], 2.6)
-        c.line([(-44, 40), (44, 88)], 6, "#4A4760", 3)
+        c.line([(-34, 118), (34, 118)], 8, "#6E4026", 3)
+        c.line([(-30, 48), (30, 62)], 6, "#6E4026", 3)
     prop("armor_stand", 128, 192, stand, 5)
+
+    # What hangs on it, as separate pieces that fly onto the hero
+    prop("piece_chest", 88, 88, lambda c: c.poly([(-30, 32), (-24, -24), (0, -32), (24, -24), (30, 32)], PAL["steel"], 3.5, 7), 44)
+    prop("piece_mask", 72, 64, lambda c: cowl(c, 0, -2, 1.15), 32)
+
+    def sheathed(c):
+        c.line([(-50, -14), (22, 7)], 8, "#5A5780", 3, 2)
+        c.line([(28, 9), (50, 16)], 8, PAL["red"], 3)
+        c.line([(27, 2), (23, 15)], 5, PAL["gold"], 2.4)
+    prop("piece_katana", 128, 64, sheathed, 32)
+
+    def jacket(c):
+        c.poly([(-22, 28), (-40, 4), (-34, -12), (-22, 2), (-20, -30), (20, -30), (22, 2), (34, -12), (40, 4), (22, 28)], "#34406B", 3.5, 6)
+        c.poly([(-9, 28), (0, 2), (9, 28)], "#FFFFFF", 2)
+        c.poly([(-3, 26), (-4, 8), (0, 1), (4, 8), (3, 26)], PAL["red"], 0)
+    prop("piece_jacket", 104, 80, jacket, 40)
+
+    def flower(c):
+        for a in range(5):
+            q = rot(0, 13, a * 72)
+            c.oval(q, 9.5, 9.5, PAL["cream"], 3)
+        c.oval((0, 0), 7, 7, PAL["gold"], 2)
+    prop("flower", 64, 64, flower, 32)
+
+    def blood(c):
+        c.poly([(-118, 4), (-88, 11), (-40, 14), (20, 15), (74, 12), (116, 5), (84, -6), (52, -9), (40, -20), (33, -9), (-8, -9), (-20, -27), (-29, -9), (-70, -7)], "#8E1526", 0, 0, True)
+        c.poly([(-86, 6), (-30, 10), (30, 10), (10, 6), (-40, 4)], "#C22A3C", 0, 0, True)
+    prop("blood", 256, 64, blood, 32)
+
+    car(False)
+    car(True)
+
+    def wheel(c):
+        c.oval((0, 0), 42, 42, "#2A2833", 3)
+        c.oval((0, 0), 25, 25, PAL["steel"], 3, 4)
+        for a in range(5):
+            c.line([rot(0, 7, a * 72), rot(0, 19, a * 72)], 6, "#4A4A66", 0)
+        c.oval((0, 0), 6, 6, PAL["gold"], 2)
+    prop("wheel", 96, 96, wheel, 48)
+
+    def counter(c):
+        c.poly([(-390, 0), (-390, 68), (390, 68), (390, 0)], "#5A3424", 4, 8)
+        for x in range(-330, 331, 110):
+            c.poly([(x - 42, 12), (x - 42, 52), (x + 42, 52), (x + 42, 12)], "#472719", 3)
+        c.line([(-400, 74), (400, 74)], 16, "#A8683C", 4, 5)
+    prop("bar_counter", 832, 96, counter, 4)
+
+    def bar_lamp(c):
+        c.line([(0, 190), (0, 62)], 4, INK, 0)
+        c.oval((0, 22), 11, 12, "#FFE9B0", 3)
+        c.poly([(-46, 24), (-18, 62), (18, 62), (46, 24)], PAL["red"], 4, 6)
+    prop("bar_lamp", 112, 192, bar_lamp)
 
     def cloud(c):
         for x, y, r in ((-62, 30, 30), (-22, 44, 42), (30, 40, 38), (68, 28, 26)):
@@ -778,6 +930,31 @@ def backgrounds():
         d.rectangle((0, 96, W, 134), fill=rgb("#2E1A16") + (255,))
         d.rectangle((0, 800, W, H), fill=rgb("#38211A") + (255,))
     layer("dojo_near", dojo)
+
+    def bar(d, r):
+        d.rectangle((0, 0, W, H), fill=rgb("#3A2230") + (255,))
+        for x in range(0, W, 64):
+            d.rectangle((x, 0, x + 3, H), fill=rgb("#2E1A27") + (255,))
+        glass = ("#5DA27A", "#C98A50", "#8FA6C4", "#B5303F", "#E8B04A", "#6A4A9C", "#4F78B8")
+        for x0, x1 in ((300, 840), (1208, 1748)):
+            d.rectangle((x0 - 16, 330, x1 + 16, 740), fill=rgb("#24141F") + (255,))
+            for y in (470, 600, 730):
+                x = x0 + 10
+                while x < x1 - 40:
+                    w, h = r.randint(20, 32), r.randint(56, 92)
+                    col = rgb(r.choice(glass)) + (255,)
+                    d.rounded_rectangle((x, y - h * .68, x + w, y), 5, fill=col)
+                    d.rectangle((x + w * .33, y - h, x + w * .67, y - h * .6), fill=col)
+                    d.rectangle((x + 4, y - h * .55, x + 7, y - 8), fill=(255, 255, 255, 255))
+                    x += w + r.randint(7, 22)
+                d.rectangle((x0 - 16, y, x1 + 16, y + 12), fill=rgb("#8E5730") + (255,))
+        d.ellipse((924, 470, 1124, 670), fill=rgb("#8E5730") + (255,))
+        d.ellipse((938, 484, 1110, 656), fill=rgb("#1C2A48") + (255,))
+        d.ellipse((1010, 510, 1070, 570), fill=rgb("#DCE8FF") + (255,))
+        d.rectangle((1020, 484, 1028, 656), fill=rgb("#8E5730") + (255,))
+        d.rectangle((0, 770, W, 786), fill=rgb("#8E5730") + (255,))
+        d.rectangle((0, 786, W, H), fill=rgb("#2A1620") + (255,))
+    layer("bar_near", bar)
 
 
 def sheet(path):

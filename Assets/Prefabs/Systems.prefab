@@ -4784,7 +4784,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioService
   musicVolume: 0.28
-  duckedVolume: 0.1
+  trackVolume: 0.6
+  duckScale: 0.4
   sfxVolume: 0.7
 --- !u!114 &7240123423968154784
 MonoBehaviour:

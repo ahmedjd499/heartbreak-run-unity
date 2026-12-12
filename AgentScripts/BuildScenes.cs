@@ -221,7 +221,7 @@ public static class BuildScenes
     static int Top(int[][] ground, int x) { foreach (var s in ground) if (x >= s[0] && x < s[1]) return s[2]; return -99; }
     static Tile T(string theme, string part) { return Load<Tile>("Assets/Tilemaps/" + theme + "_" + part + ".asset"); }
 
-    static void PaintTiles(string theme, int[][] ground, int[][] plats)
+    static Transform PaintTiles(string theme, int[][] ground, int[][] plats)
     {
         var grid = Go("Grid", null).AddComponent<Grid>().transform;
 
@@ -243,7 +243,7 @@ public static class BuildScenes
         map.gameObject.AddComponent<CompositeCollider2D>().geometryType = CompositeCollider2D.GeometryType.Polygons;
         map.gameObject.GetComponent<CompositeCollider2D>().sharedMaterial = Load<PhysicsMaterial2D>("Assets/Settings/Slick.physicsMaterial2D");
 
-        if (plats.Length == 0) return;
+        if (plats.Length == 0) return grid;
         map = Go("OneWayPlatforms", grid).AddComponent<Tilemap>();
         map.gameObject.layer = 6;
         tr = map.gameObject.AddComponent<TilemapRenderer>();
@@ -261,6 +261,7 @@ public static class BuildScenes
         fx.useOneWay = true;
         fx.useSideFriction = fx.useSideBounce = false;
         fx.surfaceArc = 160f;
+        return grid;
     }
 
     // ------------------------------------------------------------ levels
@@ -272,7 +273,7 @@ public static class BuildScenes
             : d.theme == "bargain" ? new[] { "pillar", "lantern", "pillar_broken", "tree_blossom", "lantern" }
             : new[] { "lamp", "tree_dead", "lamp", "bench", "lamp" };
         int n = 0;
-        for (float x = -6f; x < d.length - 8f; x += 5f + (float)rnd.NextDouble() * 2.2f)
+        for (float x = -6f; x < (d.boss ? 105f : d.length - 8f); x += 5f + (float)rnd.NextDouble() * 2.2f)
         {
             int cell = Mathf.FloorToInt(x), y = Top(d.ground, cell);
             string name = big[n % big.Length];
@@ -319,7 +320,7 @@ public static class BuildScenes
         Wall("WallRight", d.length + .5f);
 
         var player = Put("Player", null, new Vector3(-4f, 0f));
-        if (dark) Light("Player Light", player.transform, new Vector3(0f, .8f), Light2D.LightType.Point, new Color(1f, .93f, .8f), 1.05f, 5f);
+        if (dark) Light("Player Light", player.transform, new Vector3(0f, .8f), Light2D.LightType.Point, new Color(1f, .93f, .8f), .8f, 5f);
 
         var hazards = Go("Hazards", null).transform;
         foreach (var p in d.spikes) Put("Spikes", hazards, p);
@@ -436,50 +437,87 @@ public static class BuildScenes
         return cut;
     }
 
-    static IntroCutscene.Beat Beat(string who, string line, Animator a, string trigger, Transform at, float zoom, string voice, params IntroCutscene.Cue[] cues)
+    // Cue and beat shorthand. Times are seconds from the start of the beat.
+    static IntroCutscene.Cue Move(float delay, Transform t, Vector3 to, float time, IntroCutscene.Ease ease = IntroCutscene.Ease.Smooth, float arc = 0f, float spin = 0f, GameObject show = null, GameObject hide = null, Transform parent = null)
     {
-        return new IntroCutscene.Beat { speaker = who, line = line, animator = a, animTrigger = trigger, camTarget = at, zoom = zoom, voice = Voice(voice), cues = cues };
+        return new IntroCutscene.Cue { delay = delay, target = t, move = true, moveTo = to, time = time, ease = ease, arc = arc, spin = spin, show = show, hide = hide, newParent = parent };
     }
 
-    static IntroCutscene.Cue Move(float delay, Transform t, Vector3 to, float time) { return new IntroCutscene.Cue { delay = delay, target = t, moveTo = to, moveTime = time }; }
-    static IntroCutscene.Cue Play(float delay, Animator a, string trigger) { return new IntroCutscene.Cue { delay = delay, animator = a, trigger = trigger }; }
+    static IntroCutscene.Cue Anim(float delay, Animator a, string trigger) { return new IntroCutscene.Cue { delay = delay, animator = a, trigger = trigger }; }
+    static IntroCutscene.Cue Hit(float delay, string sound, float shake = 0f, Transform burst = null) { return new IntroCutscene.Cue { delay = delay, sound = sound == null ? null : Sfx(sound), shake = shake, target = burst, burst = burst }; }
+    static IntroCutscene.Cue Fade(float delay, CanvasGroup g, float from, float to, float time) { return new IntroCutscene.Cue { delay = delay, fade = g, fadeFrom = from, fadeTo = to, time = time }; }
+    static IntroCutscene.Cue Swap(float delay, GameObject hide, GameObject show) { return new IntroCutscene.Cue { delay = delay, hide = hide, show = show }; }
+    static IntroCutscene.Cue Tune(float delay, IntroCutscene.Music music) { return new IntroCutscene.Cue { delay = delay, music = music }; }
+
+    static IntroCutscene.Beat Say(string who, string line, string voice, Transform at, float zoom, params IntroCutscene.Cue[] cues)
+    {
+        return new IntroCutscene.Beat { speaker = who, line = line, voice = voice == null ? null : Voice(voice), camTarget = at, zoom = zoom, cues = cues };
+    }
+
+    static IntroCutscene.Beat Act(float time, Transform at, float zoom, bool cut, params IntroCutscene.Cue[] cues)
+    {
+        return new IntroCutscene.Beat { speaker = "", line = "", time = time, camTarget = at, zoom = zoom, cut = cut, cues = cues };
+    }
+
+    static IntroCutscene.Cue Track(float delay, string name) { return new IntroCutscene.Cue { delay = delay, track = Load<AudioClip>("Assets/Audio/Music/" + name + ".wav") }; }
+    static AudioClip Sfx(string n) { return Load<AudioClip>("Assets/Audio/Sfx/" + n + ".wav"); }
+    static CanvasGroup Layer(string name) { return GameObject.Find("CutsceneUI").transform.Find(name).GetComponent<CanvasGroup>(); }
+
+    static Animator Actress(Transform parent, Vector3 pos, bool faceLeft, int order, string name, string sprite, string controller, string state)
+    {
+        var a = Actor(name, sprite, controller, parent, pos, faceLeft, order).GetComponent<Animator>();
+        a.gameObject.AddComponent<StartState>().state = state;
+        return a;
+    }
+
+    /// <summary>The park of the proposal. The ending returns to it.</summary>
+    static Transform Park(Camera cam)
+    {
+        var park = Go("Park", null).transform;
+        Background(cam, "dusk", -3.2f, 30f, Color.white);
+        GameObject.Find("Background").transform.SetParent(park, true);
+        Light("Global Light 2D", park, Vector3.zero, Light2D.LightType.Global, new Color(1f, .84f, .78f), .95f);
+        PaintTiles("denial", new[] { S(-22, 40, 0) }, new int[0][]).SetParent(park, true);
+        foreach (var p in new (string, float, float)[] { ("tree_blossom", -6.4f, 1.15f), ("tree", -10f, 1.1f), ("bench", -3.6f, 1f), ("lamp", 4.2f, 1f), ("tree_blossom", 7.2f, 1.2f), ("bush", 8.8f, 1f), ("bush", -8.1f, 1f), ("tree", 11f, 1f), ("tree_blossom", 14.5f, 1.1f) })
+            Pic("Props/" + p.Item1, park, new Vector3(p.Item2, 0f), -10, p.Item3);
+        for (int i = -18; i < 40; i++) if (i % 3 != 0) Pic("Props/grass", park, new Vector3(i * .75f, -.03f), 3, .9f);
+        Light("Lamp Light", park, new Vector3(4.6f, 2f), Light2D.LightType.Point, new Color(1f, .85f, .55f), .7f, 4.5f);
+        Ambient(park, "Petals", "soft", new Vector3(2f, 4f, 0f), new Vector3(26f, 8f, 1f), 8f, new Vector2(4f, 7f), new Vector2(.1f, .2f), new Color(1f, .68f, .78f, .9f), new Color(1f, .9f, .8f, .8f), V(-.9f, -.8f), V(-.2f, -.3f), 25);
+        return park;
+    }
 
     public static string Intro()
     {
         New("Intro");
         Put("Systems", null, Vector3.zero);
         var cam = MakeCamera(new Vector3(0f, 2.2f, -10f), 4.6f);
-        Background(cam, "dusk", -3.2f, 30f, Color.white);
-        Light("Global Light 2D", null, Vector3.zero, Light2D.LightType.Global, new Color(1f, .84f, .78f), .95f);
-        PaintTiles("denial", new[] { S(-22, 34, 0) }, new int[0][]);
-        var decor = Go("Decor", null).transform;
-        foreach (var p in new (string, float, float)[] { ("tree_blossom", -6.4f, 1.15f), ("tree", -10f, 1.1f), ("bench", -3.6f, 1f), ("lamp", 4.2f, 1f), ("tree_blossom", 7.2f, 1.2f), ("bush", 5.7f, 1f), ("bush", -8.1f, 1f), ("tree", 11f, 1f) })
-            Pic("Props/" + p.Item1, decor, new Vector3(p.Item2, 0f), -10, p.Item3);
-        for (int i = -18; i < 30; i++) if (i % 3 != 0) Pic("Props/grass", decor, new Vector3(i * .75f, -.03f), 3, .9f);
-        Light("Lamp Light", decor, new Vector3(4.6f, 2f), Light2D.LightType.Point, new Color(1f, .85f, .55f), .7f, 4.5f);
-        Ambient(cam.transform, "Petals", "soft", new Vector3(0f, 2f, 10f), new Vector3(22f, 8f, 1f), 7f, new Vector2(4f, 7f), new Vector2(.1f, .2f), new Color(1f, .68f, .78f, .9f), new Color(1f, .9f, .8f, .8f), V(-.9f, -.8f), V(-.2f, -.3f), 25);
+        Park(cam);
 
-        Animator hero = Actor("Hero", "suit_kneel_0", "HeroActor", null, new Vector3(-1f, 0f), false, 10).GetComponent<Animator>(),
-            lina = Actor("Lina", "lina_idle_0", "LinaActor", null, new Vector3(1f, 0f), true, 9).GetComponent<Animator>(),
-            boss = Actor("Kidnapper", "boss_run_0", "BossActor", null, new Vector3(13f, 0f), true, 8).GetComponent<Animator>();
-        hero.gameObject.AddComponent<StartState>().state = "Kneel";
-        lina.gameObject.AddComponent<StartState>().state = "Idle";
-        boss.gameObject.AddComponent<StartState>().state = "Run";
-        Transform atHero = Spot("CamHero", -.6f, .65f), atLina = Spot("CamLina", .9f, .65f), atBoth = Spot("CamBoth", .6f, 1.1f), atWide = Spot("CamWide", 1.5f, 1.4f);
+        Animator hero = Actress(null, new Vector3(-1f, 0f), false, 10, "Hero", "suit_kneel_0", "HeroActor", "Kneel"),
+            lina = Actress(null, new Vector3(1f, 0f), true, 9, "Lina", "lina_idle_0", "LinaActor", "Idle"),
+            boss = Actress(null, new Vector3(4.9f, 0f), true, 8, "Kidnapper", "boss_run_0", "BossActor", "Run");
+        boss.gameObject.AddComponent<FaceMovement>();
+        boss.gameObject.SetActive(false);
+        var car = Put("Car", null, new Vector3(-17f, 0f)).transform;
+        GameObject full = car.Find("Body/Full").gameObject, empty = car.Find("Body/Empty").gameObject;
+        Transform atHero = Spot("CamHero", -.6f, .65f), atLina = Spot("CamLina", .9f, .65f), atBoth = Spot("CamBoth", .9f, 1.1f), atWide = Spot("CamWide", 2f, 1.5f), atCar = Spot("CamCar", 3.6f, 1.5f);
 
         var cut = Cutscene(cam, "SuitUp", true);
         cut.beats = new[]
         {
-            Beat("HERO", "Lina, I know this is sudden, but... will you marry me?", null, "", atHero, 2.3f, "intro_1"),
-            Beat("LINA", "I'm sorry. You're wonderful, but my answer is no.", lina, "Sad", atLina, 2.3f, "intro_2"),
-            Beat("HERO", "No... I understand. I just wanted you to know how I feel.", hero, "Suit", atHero, 2.3f, "intro_3"),
-            Beat("LINA", "Wait! Who are you? Put me down!", null, "", atBoth, 3f, "intro_4",
-                Move(0f, boss.transform, new Vector3(2.1f, 0f), .9f), Play(.9f, boss, "Carry"), Play(.9f, lina, "Carried"), Move(.9f, lina.transform, new Vector3(1.4f, 2.1f), .25f)),
-            Beat("HERO", "Lina! Hold on! I'm coming for you!", hero, "Run", atWide, 3.8f, "intro_5",
-                new IntroCutscene.Cue { target = lina.transform, newParent = boss.transform },
-                Move(.1f, boss.transform, new Vector3(15f, 0f), 2.2f), Move(.7f, hero.transform, new Vector3(13f, 0f), 2.6f)),
+            Say("HERO", "Lina, I know this is sudden, but... will you marry me?", "intro_1", atHero, 2.3f),
+            Say("LINA", "I'm sorry. You're wonderful, but my answer is no.", "intro_2", atLina, 2.3f, Anim(0f, lina, "Sad")),
+            Say("HERO", "No... I understand. I just wanted you to know how I feel.", "intro_3", atHero, 2.3f, Anim(0f, hero, "Suit")),
+            // The car races in behind them and brakes; the kidnapper jumps out.
+            Act(2.5f, atWide, 3.7f, false, Hit(0f, "car_in"), Move(0f, car, new Vector3(5.2f, 0f), 1.6f, IntroCutscene.Ease.Out), Hit(1.35f, null, .5f),
+                Swap(1.75f, null, boss.gameObject), Move(1.75f, boss.transform, new Vector3(2.1f, 0f), .7f)),
+            Say("LINA", "Wait! Who are you? Put me down!", "intro_4", atBoth, 3f, Anim(0f, boss, "Carry"), Anim(0f, lina, "Carried"), Hit(0f, "whoosh", .3f), Move(0f, lina.transform, new Vector3(1.4f, 2.1f), .3f, IntroCutscene.Ease.Out, .3f)),
+            // Into the car and gone. The hero is one step too late.
+            Say("HERO", "Lina! Hold on! I'm coming for you!", "intro_5", atCar, 3.7f, new IntroCutscene.Cue { target = lina.transform, newParent = boss.transform },
+                Move(.05f, boss.transform, new Vector3(4.9f, 0f), .8f, IntroCutscene.Ease.In, 0f, 0f, null, boss.gameObject), Anim(.35f, hero, "Run"), Move(.35f, hero.transform, new Vector3(2.6f, 0f), 1.3f, IntroCutscene.Ease.Linear),
+                Swap(.85f, empty, full), Hit(.85f, "car_out", .25f), Move(1.15f, car, new Vector3(32f, 0f), 2.3f, IntroCutscene.Ease.In), Anim(1.65f, hero, "Suit")),
+            Act(1.5f, atCar, 3.7f, false, Anim(0f, hero, "Run"), Move(0f, hero.transform, new Vector3(13f, 0f), 1.7f, IntroCutscene.Ease.In)),
         };
-        boss.gameObject.AddComponent<FaceMovement>();
         PostFx(.5f, .28f, new Color(1f, .95f, .92f));
         return Finish("Intro");
     }
@@ -505,18 +543,28 @@ public static class BuildScenes
         Light("Key Light", null, new Vector3(0f, 1.2f), Light2D.LightType.Point, new Color(1f, .95f, .85f), .18f, 4f);
         Ambient(cam.transform, "Dust", "soft", new Vector3(0f, 0f, 10f), new Vector3(18f, 8f, 1f), 5f, new Vector2(4f, 7f), new Vector2(.05f, .12f), new Color(1f, .9f, .7f, .5f), new Color(1f, .8f, .6f, .4f), V(-.2f, -.1f), V(.2f, .2f), 25);
 
-        var hero = Actor("Hero", "suit_idle_0", "HeroActor", null, Vector3.zero, false, 10).GetComponent<Animator>();
-        hero.gameObject.AddComponent<StartState>().state = "Suit";
-        Transform wide = Spot("CamWide", .3f, 1f), mid = Spot("CamMid", .1f, .8f), close = Spot("CamClose", .1f, .75f);
+        // Each piece of the outfit leaves the stand and lands on him.
+        var hero = Actress(null, Vector3.zero, false, 10, "Hero", "suit_idle_0", "HeroActor", "Suit");
+        Transform chest = Pic("Props/piece_chest", null, new Vector3(2.3f, .79f), 11, 1.1f).transform, katana = Pic("Props/piece_katana", null, new Vector3(2.3f, .5f), 12, 1.1f).transform,
+            mask = Pic("Props/piece_mask", null, new Vector3(2.3f, 1.26f), 13, 1.1f).transform, jacket = Pic("Props/piece_jacket", null, new Vector3(0f, .72f), 14).transform;
+        jacket.gameObject.SetActive(false);
+        Transform wide = Spot("CamWide", .3f, 1f), mid = Spot("CamMid", .5f, .85f), close = Spot("CamClose", .15f, .75f), body = Spot("BurstBody", 0f, .75f), head = Spot("BurstHead", .05f, 1.15f);
+
         var cut = Cutscene(cam, "Level1_Denial", false);
+        CanvasGroup flash = Layer("Flash"), slash = Layer("Slash");
         cut.beats = new[]
         {
-            Beat("HERO", "She may have said no...", hero, "Suit", wide, 3f, "suitup_1"),
-            Beat("HERO", "...but I will not leave her behind.", hero, "Black", mid, 2.6f, "suitup_2"),
-            Beat("HERO", "Lina, stay strong.", hero, "Armor", mid, 2.3f, "suitup_3"),
-            Beat("HERO", "I am coming.", hero, "Ninja", close, 1.9f, "suitup_4"),
+            Say("HERO", "She may have said no...", "suitup_1", wide, 3f),
+            Say("HERO", "...but I will not leave her behind.", "suitup_2", mid, 2.6f, Anim(0f, hero, "Tear"), Anim(.4f, hero, "Black"), Hit(.35f, "whoosh", .2f),
+                Move(.4f, jacket, new Vector3(-2.7f, .14f), .75f, IntroCutscene.Ease.Linear, 1.1f, 375f, jacket.gameObject)),
+            Say("HERO", "Lina, stay strong.", "suitup_3", mid, 2.2f, Anim(0f, hero, "Brace"), Hit(.15f, "whoosh"), Move(.15f, chest, new Vector3(.02f, .74f), .5f, IntroCutscene.Ease.In, .8f, 360f, null, chest.gameObject),
+                Anim(.65f, hero, "Armor"), Hit(.65f, "clank", .6f, body), Fade(.65f, flash, .55f, 0f, .3f), Anim(1.3f, hero, "Fist")),
+            Say("HERO", "I am coming.", "suitup_4", close, 1.8f, Move(0f, mask, new Vector3(.06f, 1.12f), .45f, IntroCutscene.Ease.In, .5f, -360f, null, mask.gameObject), Hit(0f, "whoosh"),
+                Anim(.45f, hero, "Ninja"), Hit(.45f, "clank", .4f, head), Fade(.45f, flash, .4f, 0f, .25f),
+                Move(.5f, katana, new Vector3(-.17f, .66f), .6f, IntroCutscene.Ease.In, 1.1f, 720f, null, katana.gameObject), Hit(1.1f, "clank", .4f, body),
+                Anim(1.35f, hero, "Draw"), Hit(1.35f, "draw"), Fade(1.58f, slash, 1f, 0f, .3f), Fade(1.58f, flash, .7f, 0f, .35f), Hit(1.58f, null, .9f)),
+            Act(.9f, mid, 2.6f, false, Anim(0f, hero, "Dash"), Hit(0f, "whoosh"), Move(0f, hero.transform, new Vector3(9f, 0f), .8f, IntroCutscene.Ease.In)),
         };
-        for (int i = 1; i < 4; i++) cut.beats[i].burst = true;
         PostFx(.35f, .32f, Color.white);
         return Finish("SuitUp");
     }
@@ -525,19 +573,71 @@ public static class BuildScenes
     {
         New("Ending");
         Put("Systems", null, Vector3.zero);
-        var cam = MakeCamera(new Vector3(0f, 2.2f, -10f), 4.2f);
-        Background(cam, "denial", -3.2f, 20f, Color.white);
-        Light("Global Light 2D", null, Vector3.zero, Light2D.LightType.Global, new Color(1f, .97f, .92f), 1f);
-        PaintTiles("denial", new[] { S(-20, 20, 0) }, new int[0][]);
-        var decor = Go("Decor", null).transform;
-        foreach (var p in new (string, float)[] { ("tree_blossom", -5.2f), ("tree_blossom", 5f), ("house_a", -8.4f), ("bush", 3.4f), ("bush", -3.3f), ("house_b", 8.6f) })
-            Pic("Props/" + p.Item1, decor, new Vector3(p.Item2, 0f), -10, 1.15f);
-        for (int i = -14; i < 15; i++) if (i % 3 != 0) Pic("Props/grass", decor, new Vector3(i * .75f, -.03f), 3, .9f);
-        Actor("Hero", "ninja_idle_0", "HeroActor", null, new Vector3(-.8f, 0f), false, 10).gameObject.AddComponent<StartState>().state = "Ninja";
-        Actor("Lina", "lina_idle_0", "LinaActor", null, new Vector3(.8f, 0f), true, 9).gameObject.AddComponent<StartState>().state = "Idle";
-        Ambient(cam.transform, "Petals", "soft", new Vector3(0f, 2f, 10f), new Vector3(20f, 8f, 1f), 12f, new Vector2(4f, 7f), new Vector2(.1f, .22f), new Color(1f, .6f, .72f, .95f), new Color(1f, .9f, .8f, .85f), V(-.9f, -.9f), V(-.2f, -.3f), 25);
-        Put("EndingUI", null, Vector3.zero).GetComponent<EndingScreen>().heartsAt = Spot("HeartsAt", 0f, 1.6f);
-        PostFx(.45f, .2f, Color.white);
+        var cam = MakeCamera(new Vector3(0f, 1.6f, -10f), 3.8f);
+        var park = Park(cam);
+        Animator hero = Actress(park, new Vector3(-.9f, 0f), false, 10, "Hero", "ninja_idle_0", "HeroActor", "Ninja"),
+            lina = Actress(park, new Vector3(.9f, 0f), true, 9, "Lina", "lina_idle_0", "LinaActor", "Idle");
+        lina.gameObject.AddComponent<FaceMovement>();
+        var mask = Pic("Props/piece_mask", park, new Vector3(-.35f, .5f), 11).transform;
+        mask.gameObject.SetActive(false);
+        var flower = Pic("Props/flower", park, new Vector3(4.5f, 1.35f), 12, .6f).transform;
+        flower.gameObject.SetActive(false);
+
+        var star = Pic("Props/shuriken", park, new Vector3(-.3f, .75f), 13).transform;
+        star.gameObject.SetActive(false);
+        var blood = Pic("Props/blood", park, new Vector3(5.2f, .02f), 4, 1.15f).transform;
+        blood.gameObject.SetActive(false);
+
+        // The bar, far enough along that the park never shows
+        var bar = Go("Bar", null).transform;
+        bar.gameObject.SetActive(false); // before its light exists: only one global light may be on
+        Pic("Backgrounds/bar_near", bar, new Vector3(60f, -1.6f), -70);
+        Light("Bar Light 2D", bar, Vector3.zero, Light2D.LightType.Global, new Color(.72f, .66f, .9f), .62f);
+        PaintTiles("dojo", new[] { S(48, 72, 0) }, new int[0][]).SetParent(bar, true);
+        Pic("Props/bar_counter", bar, new Vector3(60f, 0f), 14);
+        foreach (var x in new[] { 57.3f, 60.1f, 62.9f })
+        {
+            Pic("Props/bar_lamp", bar, new Vector3(x, 3.1f), 15);
+            Light("Lamp Light", bar, new Vector3(x, 2.3f), Light2D.LightType.Point, new Color(1f, .74f, .42f), .75f, 3.6f);
+        }
+        Ambient(bar, "Smoke", "soft", new Vector3(60f, 1.6f, 0f), new Vector3(10f, 2f, 1f), 1f, new Vector2(6f, 9f), new Vector2(2f, 4f), new Color(.8f, .75f, 1f, .07f), new Color(1f, .8f, .7f, .06f), V(-.2f, .02f), V(.2f, .12f), 25);
+        Animator hero2 = Actress(bar, new Vector3(59.1f, .36f), false, 10, "Hero At Bar", "bare_glass_0", "HeroActor", "Glass"),
+            boss = Actress(bar, new Vector3(61.2f, 0f), true, 9, "Kidnapper At Bar", "boss_glass_0", "BossActor", "Glass");
+
+        Transform wide = Spot("CamWide", .6f, 1.4f), atHero = Spot("CamHero", -.6f, .75f), atLina = Spot("CamLina", .7f, .75f), eyes = Spot("CamEyes", -.75f, .95f), between = Spot("CamBetween", 2.4f, 1.1f), ground = Spot("CamGround", 5f, .5f), wound = Spot("BurstWound", 4.5f, .75f),
+            barWide = Spot("CamBar", 60.15f, 1.25f), barHero = Spot("CamBarHero", 59.5f, .95f), barBoss = Spot("CamBarBoss", 60.9f, 1.1f);
+        var cut = Cutscene(cam, "", false);
+        CanvasGroup tint = Layer("Tint"), curtain = Layer("Curtain"), flash = Layer("Flash"), card = Layer("Card");
+        cut.beats = new[]
+        {
+            Act(2.3f, atHero, 2.1f, false, Track(0f, "ending_park"), Anim(.5f, hero, "Unmask"), Hit(1.05f, "whoosh"), Anim(1.75f, hero, "Bare"),
+                Move(1.75f, mask, new Vector3(-1.75f, .16f), .5f, IntroCutscene.Ease.Linear, .5f, 200f, mask.gameObject)),
+            Say("LINA", "You came back for me. Thank you...", "ending_1", atLina, 2.2f),
+            Say("LINA", "Thank you for saving me. But I don't love you.", "ending_2", atLina, 1.9f, Anim(0f, lina, "Sad")),
+            Say("HERO", "After everything I did for you?", "ending_3", atHero, 2f, Anim(0f, hero, "BareSad")),
+            Act(2.4f, wide, 3f, false, Anim(0f, lina, "Walk"), Hit(0f, "steps"), Move(0f, lina.transform, new Vector3(4.6f, 0f), 2.4f, IntroCutscene.Ease.Linear)),
+            Say("HERO", "Not again.", "ending_4", eyes, 1.35f, Track(0f, "ending_tension"), Anim(0f, hero, "BareAngry"), Fade(0f, tint, 0f, .5f, 1.2f)),
+            // He throws, she turns around, and falls.
+            Act(2.1f, between, 2.7f, false, Anim(0f, hero, "BareThrow"), Move(.1f, lina.transform, new Vector3(4.5f, 0f), .1f), Hit(.25f, "whoosh"),
+                Move(.25f, star, new Vector3(4.4f, .75f), .28f, IntroCutscene.Ease.Linear, 0f, -900f, star.gameObject, star.gameObject),
+                Anim(.53f, lina, "Fall"), Hit(.53f, "thud", .9f), new IntroCutscene.Cue { delay = .55f, sound = Voice("ending_gasp") }, Tune(.53f, IntroCutscene.Music.Stop), new IntroCutscene.Cue { delay = .53f, target = wound, burst = true, burstColor = new Color(.7f, .07f, .14f) },
+                Fade(.53f, flash, .6f, 0f, .25f), Move(.55f, lina.transform, new Vector3(4.6f, .3f), .5f, IntroCutscene.Ease.In),
+                Move(.6f, flower, new Vector3(3.95f, .13f), .9f, IntroCutscene.Ease.Linear, .7f, 400f, flower.gameObject), Hit(1.02f, "thud", .5f)),
+            Act(5.2f, ground, 1.45f, false, Track(.3f, "ending_mourn"), Fade(0f, tint, .5f, .15f, 1.5f), new IntroCutscene.Cue { delay = .2f, time = 3.4f, target = blood, grow = true, show = blood.gameObject, ease = IntroCutscene.Ease.Out },
+                Anim(0f, hero, "BareSad"), Fade(4.2f, curtain, 0f, 1f, .9f)),
+            Act(2.3f, barWide, 2.5f, true, Tune(0f, IntroCutscene.Music.Stop), Swap(0f, park.gameObject, null), Swap(0f, null, bar.gameObject), Fade(0f, tint, 0f, 0f, 0f), Fade(.2f, card, 0f, 1f, .4f), Fade(1.8f, card, 1f, 0f, .4f)),
+            Act(1.8f, barWide, 2.5f, true, Fade(0f, curtain, 1f, 0f, .9f), Track(0f, "ending_bar"), Hit(.3f, "pour")),
+            Say("KIDNAPPER", "Five hits. You throw hard.", "ending_5", barBoss, 1.9f),
+            Say("HERO", "You took her from me.", "ending_6", barHero, 1.8f),
+            Say("KIDNAPPER", "She said no to me too, you know.", "ending_7", barBoss, 1.8f, Anim(0f, boss, "Sip")),
+            Say("HERO", "...", null, barHero, 1.6f, Anim(0f, hero2, "Sip")),
+            Say("KIDNAPPER", "And now there is nobody left to save.", "ending_8", barBoss, 1.7f, Anim(0f, boss, "Glass")),
+            Say("HERO", "Then pour another one.", "ending_9", barHero, 1.7f, Anim(0f, hero2, "Glass")),
+            Act(1.9f, barWide, 2.7f, false, Anim(.2f, hero2, "Toast"), Anim(.2f, boss, "Toast"), Hit(.5f, "clink"), Fade(1f, curtain, 0f, .55f, .9f)),
+        };
+        cut.endScreen = Put("EndingUI", null, Vector3.zero);
+        cut.endScreen.SetActive(false);
+        PostFx(.45f, .3f, Color.white);
         return Finish("Ending");
     }
 

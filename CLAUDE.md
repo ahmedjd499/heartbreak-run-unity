@@ -21,18 +21,20 @@
 | `Prefabs/` | Player, enemies, pickups, hazards, gate, UI, `Systems` |
 | `Sprites/` | `Characters`, `Props`, `Tiles`, `Backgrounds`, `UI`. 128 px per unit, characters pivot at the feet |
 | `Animations/`, `Tilemaps/`, `Settings/` | Clips and controllers; tiles; URP, particle and post-processing assets |
-| `Audio/` | Source audio; `Voice/` has the cutscene lines |
+| `Audio/` | Source audio; `Voice/` has the cutscene lines, `Sfx/` the cutscene effects, `Music/` the ending music |
+| `Editor/` | `PlaytestBot` (uses the Recorder package) |
 | `Resources/Audio/` | Clips loaded by name in `AudioService`. Keep in sync with `Audio/` |
 
 - Every scene contains the `Systems` prefab. The first one survives scene loads and later ones destroy themselves.
+- `IntroCutscene` drives Intro, SuitUp and Ending from a list of beats and cues. A beat with no line is an action beat that moves on by itself.
 - `GameManager.NextLevel` uses build order, so keep the order above.
 - Layers: 6 `Ground`, 7 `Player`. Tags: `Player`, `Enemy`, `Hazard`.
 
 ## Generators (`AgentScripts/`, outside `Assets/`)
 
-- `make_art.py` and `make_audio.py` write sprites and sounds. `BuildAssets.cs` builds import settings, animations, tiles and prefabs. `BuildScenes.cs` builds the scenes and holds the level layouts.
+- `make_art.py`, `make_audio.py` and `make_voice.py` write sprites, sounds and the ending voices. `BuildAssets.cs` builds import settings, animations, tiles and prefabs. `BuildScenes.cs` builds the scenes and holds the level layouts.
 - They overwrite their output. Once the user has edited a scene or prefab by hand, change it in the Editor instead of re-running the generator.
-- `PlaytestBot.cs` plays the game from title to ending; run it after changing levels or movement.
+- `Assets/Editor/PlaytestBot.cs` plays the game from title to ending. Run it after changing levels or movement: `unity command script eval 'return PlaytestBot.Launch(false);'` (`true` also records an MP4 to `Recordings/`), then poll `PlaytestBot.Report()` for a `STOP` line.
 - Check that the user is not in Play mode before recompiling or rebuilding.
 
 ## Scene, prefab and asset changes

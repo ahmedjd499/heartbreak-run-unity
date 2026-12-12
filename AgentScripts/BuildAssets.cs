@@ -98,7 +98,7 @@ public static class BuildAssets
     {
         ["spikes"] = 3 / 64f, ["gate_closed"] = 6 / 256f, ["gate_open"] = 6 / 256f, ["barrel"] = 5 / 96f, ["flame"] = 16 / 80f, ["lantern"] = 4 / 320f,
         ["lamp"] = 4 / 320f, ["tree"] = 4 / 288f, ["tree_blossom"] = 4 / 288f, ["tree_dead"] = 10 / 272f, ["bush"] = 4 / 72f, ["grass"] = 3 / 48f,
-        ["house_a"] = 4 / 224f, ["house_b"] = 4 / 224f, ["pillar"] = 4 / 320f, ["pillar_broken"] = 4 / 200f, ["bench"] = 5 / 80f, ["armor_stand"] = 5 / 192f, ["sign"] = 5 / 104f,
+        ["house_a"] = 4 / 224f, ["house_b"] = 4 / 224f, ["pillar"] = 4 / 320f, ["pillar_broken"] = 4 / 200f, ["bench"] = 5 / 80f, ["armor_stand"] = 5 / 192f, ["car"] = 10 / 264f, ["car_full"] = 10 / 264f, ["bar_counter"] = 4 / 96f, ["sign"] = 5 / 104f,
     };
 
     public static void Import()
@@ -125,7 +125,7 @@ public static class BuildAssets
                 s.spriteMeshType = SpriteMeshType.Tight;
                 s.spriteAlignment = (int)SpriteAlignment.Center;
                 s.spriteBorder = Vector4.zero;
-                if (path.Contains("/Characters/")) Pivot(s, 16f / (name.StartsWith("boss") ? 384 : 256));
+                if (path.Contains("/Characters/")) Pivot(s, 16f / (name.StartsWith("boss") || name.StartsWith("ninja_draw") ? 384 : 256));
                 else if (path.Contains("/Props/"))
                 {
                     float f;
@@ -150,12 +150,12 @@ public static class BuildAssets
                 ti.SetTextureSettings(s);
                 ti.SaveAndReimport();
             }
-            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Resources/Audio" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Resources/Audio", "Assets/Audio/Music" }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var ai = (AudioImporter)AssetImporter.GetAtPath(path);
                 var st = ai.defaultSampleSettings;
-                bool music = path.Contains("ninja_action_loop");
+                bool music = path.Contains("ninja_action_loop") || path.Contains("/Music/");
                 st.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
                 st.compressionFormat = AudioCompressionFormat.Vorbis;
                 st.quality = .6f;
@@ -279,12 +279,21 @@ public static class BuildAssets
 
         // Cutscene actors: every state is reached by a trigger of the same name.
         Actor("HeroActor", ("Kneel", Clip("Suit_Kneel", "suit_kneel", 2, 2, true)), ("Suit", Clip("Suit_Idle", "suit_idle", 4, 5, true)), ("Run", Clip("Suit_Run", "suit_run", 8, 13, true)),
-            ("Black", Clip("Black_Idle", "black_idle", 4, 5, true)), ("Armor", Clip("Armor_Idle", "armor_idle", 4, 5, true)), ("Ninja", ninjaIdle));
+            ("Black", Clip("Black_Idle", "black_idle", 4, 5, true)), ("Armor", Clip("Armor_Idle", "armor_idle", 4, 5, true)), ("Ninja", ninjaIdle),
+            ("Tear", Clip("Suit_Tear", "suit_tear", 3, 9, false)), ("Brace", Clip("Black_Brace", "black_brace", 2, 8, true)), ("Fist", Clip("Armor_Fist", "armor_fist", 3, 8, false)),
+            ("Draw", Clip("Ninja_Draw", "ninja_draw", 5, 11, false)), ("Dash", Load<AnimationClip>(Anim + "Ninja_Run.anim")), ("Unmask", Clip("Ninja_Unmask", "ninja_unmask", 4, 3.5f, false)),
+            ("Bare", Clip("Bare_Idle", "bare_idle", 4, 5, true)), ("BareSad", Clip("Bare_Sad", "bare_sad", 4, 5, true)), ("BareAngry", Clip("Bare_Angry", "bare_angry", 4, 5, true)),
+            ("BareThrow", Clip("Bare_Throw", "bare_throw", 2, 4, false)), ("Glass", Clip("Bare_Glass", "bare_glass", 4, 4, true)), ("Sip", Clip("Bare_Sip", "bare_sip", 4, 3, false)),
+            ("Toast", Clip("Bare_Toast", "bare_toast", 3, 7, false)));
         // Carried overhead: the clip lays her on her back, the other clips fall back to upright.
         var carried = Clip("Lina_Carried", "lina_carried", 2, 6, true);
         AnimationUtility.SetEditorCurve(carried, EditorCurveBinding.FloatCurve("", typeof(Transform), "localEulerAnglesRaw.z"), AnimationCurve.Constant(0f, 2f / 6f, -80f));
-        Actor("LinaActor", ("Idle", Clip("Lina_Idle", "lina_idle", 4, 5, true)), ("Sad", Clip("Lina_Sad", "lina_sad", 4, 5, true)), ("Carried", carried));
-        Actor("BossActor", ("Run", bossRun), ("Idle", bossIdle), ("Carry", Clip("Boss_Carry", "boss_carry", 8, 11, true)));
+        // She drops onto her back: same trick, over half a second.
+        var drop = Clip("Lina_Fall", "lina_fall", 2, 4, false);
+        AnimationUtility.SetEditorCurve(drop, EditorCurveBinding.FloatCurve("", typeof(Transform), "localEulerAnglesRaw.z"), new AnimationCurve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(.12f, 8f, 0f, 0f), new Keyframe(.5f, -88f, -420f, 0f)));
+        Actor("LinaActor", ("Fall", drop), ("Idle", Clip("Lina_Idle", "lina_idle", 4, 5, true)), ("Sad", Clip("Lina_Sad", "lina_sad", 4, 5, true)), ("Carried", carried), ("Walk", Clip("Lina_Walk", "lina_walk", 6, 8, true)));
+        Actor("BossActor", ("Run", bossRun), ("Idle", bossIdle), ("Carry", Clip("Boss_Carry", "boss_carry", 8, 11, true)),
+            ("Glass", Clip("Boss_Glass", "boss_glass", 4, 4, true)), ("Sip", Clip("Boss_Sip", "boss_sip", 4, 3, false)), ("Toast", Clip("Boss_Toast", "boss_toast", 3, 7, false)));
     }
 
     static void Actor(string name, params (string, AnimationClip)[] states)
@@ -442,6 +451,20 @@ public static class BuildAssets
         goal.openVisual.SetActive(false);
         PointLight(goal.openVisual.transform, new Vector3(0f, .9f), Gold, 3f, .7f);
         Save(g, "Gate");
+
+        // getaway car, used by the intro
+        g = Go("Car");
+        var car = g.AddComponent<Car>();
+        car.body = Go("Body", g.transform).transform;
+        Sprite("Empty", "Props/car", car.body, Vector3.zero, 5);
+        Sprite("Full", "Props/car_full", car.body, Vector3.zero, 6).gameObject.SetActive(false);
+        car.wheelRadius = .37f;
+        car.wheels = new[] { -1.245f, 1.245f }.Select(x => Sprite("Wheel", "Props/wheel", g.transform, new Vector3(x, .37f), 7).transform).ToArray();
+        foreach (var w in car.wheels) w.localScale = Vector3.one * 1.05f;
+        var beam = PointLight(car.body, new Vector3(2f, .85f), new Color(1f, .93f, .7f), 7f, 1.3f);
+        beam.transform.localEulerAngles = new Vector3(0f, 0f, -97f);
+        beam.pointLightInnerAngle = 18f; beam.pointLightOuterAngle = 46f;
+        Save(g, "Car");
 
         // floating text
         g = Go("FloatingText");
@@ -701,11 +724,22 @@ public static class BuildAssets
         var canvas = Canvas("CutsceneUI", null, 10);
         var root = canvas.transform;
 
+        // Screen effects the cues fade in and out, under the dialogue box
+        Overlay("Tint", root, new Color(.45f, 0f, .05f));
+        var slash = Overlay("Slash", root, Color.white).rectTransform;
+        Place(slash, C, Vector2.zero, new Vector2(2800, 22));
+        slash.localEulerAngles = new Vector3(0f, 0f, 24f);
+        Overlay("Flash", root, Cream);
+        Overlay("Curtain", root, new Color(.03f, .03f, .06f));
+        var card = Txt("Card", root, "LATER THAT NIGHT", 76, Cream, TextAlignmentOptions.Center, false);
+        Stretch(card.rectTransform);
+        card.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+
         var box = Img("Dialogue", root, "UI/panel", Color.white);
         Place(box.rectTransform, BC, new Vector2(0, 50), new Vector2(1440, 230));
         box.gameObject.AddComponent<CanvasGroup>();
         var tag = Img("SpeakerTag", box.transform, "UI/pill", Red);
-        Place(tag.rectTransform, new Vector2(0, 1), new Vector2(60, 34), new Vector2(230, 68));
+        Place(tag.rectTransform, new Vector2(0, 1), new Vector2(60, 34), new Vector2(280, 68));
         Stretch(Txt("Speaker", tag.transform, "HERO", 40, Cream, TextAlignmentOptions.Center, false).rectTransform);
         Place(Txt("Line", box.transform, "", 46, Cream, TextAlignmentOptions.Left, false).rectTransform, C, new Vector2(0, 4), new Vector2(1300, 130));
         var prompt = Txt("Prompt", box.transform, "ENTER / TAP", 28, Gold, TextAlignmentOptions.Right, false);
@@ -726,13 +760,21 @@ public static class BuildAssets
         Save(canvas.gameObject, "CutsceneUI");
     }
 
+    static Image Overlay(string name, Transform root, Color color)
+    {
+        var i = Img(name, root, null, color);
+        Stretch(i.rectTransform);
+        i.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+        return i;
+    }
+
     static void EndingUiPrefab()
     {
-        var canvas = Canvas("EndingUI", null, 10);
+        var canvas = Canvas("EndingUI", null, 12);
         var root = canvas.transform;
         var end = canvas.gameObject.AddComponent<EndingScreen>();
-        Place(Txt("Title", root, "LINA IS SAFE", 170, Gold, TextAlignmentOptions.Center).rectTransform, C, new Vector2(0, 350), new Vector2(1800, 220));
-        Place(Txt("Line", root, "\"You came back for me. Thank you... and please,\nlet's talk before the next adventure.\"", 42, Cream, TextAlignmentOptions.Center).rectTransform, C, new Vector2(0, 205), new Vector2(1500, 130));
+        Place(Txt("Title", root, "THE END", 170, Gold, TextAlignmentOptions.Center).rectTransform, C, new Vector2(0, 350), new Vector2(1800, 220));
+        Place(Txt("Line", root, "Denial. Anger. Bargaining. Sadness.\nHe never reached acceptance.", 46, Cream, TextAlignmentOptions.Center).rectTransform, C, new Vector2(0, 205), new Vector2(1500, 130));
         var box = Img("ScoreBox", root, "UI/panel", Color.white);
         Place(box.rectTransform, BC, new Vector2(-330, 60), new Vector2(560, 150));
         Place(Txt("Label", box.transform, "FINAL SCORE", 36, Gold, TextAlignmentOptions.Left, false).rectTransform, C, new Vector2(-120, 0), new Vector2(240, 80));
@@ -741,8 +783,7 @@ public static class BuildAssets
         var b = Btn("PlayAgain", root, "PLAY AGAIN", BC, new Vector2(330, 60), new Vector2(560, 150), end.PlayAgain);
         b.navigation = new Navigation { mode = Navigation.Mode.None };
         end.prompt = b.gameObject.AddComponent<CanvasGroup>();
-        end.voice = Load<AudioClip>("Assets/Resources/Audio/ending_voice.wav");
-        Events(root);
+        end.group = canvas.gameObject.AddComponent<CanvasGroup>(); // the cutscene UI in the same scene has the event system
         Save(canvas.gameObject, "EndingUI");
     }
 }

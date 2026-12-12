@@ -35,6 +35,7 @@ public sealed class GameManager : MonoBehaviour
         levelStartScore = score;
         Time.timeScale = 1f;
         MobileInput.Reset();
+        if (AudioService.I) AudioService.I.PlayTrack();
         Loading = false;
         if (fader) StartCoroutine(fader.Fade(1f, 0f));
     }
