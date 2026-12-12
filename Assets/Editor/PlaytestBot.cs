@@ -104,6 +104,8 @@ public static class PlaytestBot
 
     static void Tick()
     {
+        // Also catches a stop the play mode event missed, so the bot never drives the next session.
+        if (!EditorApplication.isPlaying) { Stop("Play mode was stopped"); return; }
         if (!GameManager.I) return;
         var g = GameManager.I;
 
@@ -166,12 +168,12 @@ public static class PlaytestBot
         }
 
         bool steering = now == "Level3_Bargaining" && step < KeyRoute.Length && KeyRoute[step].x - p.x < 4f;
-        if (!grounded && !steering && !LandsOnGround(p, rb.linearVelocity)) dir = 0f;
+        if (!grounded && !steering && dir > 0f && !LandsSafely(p, rb.linearVelocity)) dir = 0f;
 
         if (dir != 0f)
         {
             Vector2 feet = p + Vector2.up * .3f;
-            jump |= !Physics2D.Raycast(feet + Vector2.right * dir * .55f, Vector2.down, 14f, Ground); // a pit: nothing at all below
+            jump |= !Physics2D.Raycast(feet + Vector2.right * dir * (.5f + 6f * Mathf.Min(Time.deltaTime, .1f)), Vector2.down, 14f, Ground); // a pit: nothing at all below
             jump |= Near("Hazard", p, dir, 1.5f, .8f);
             jump |= Physics2D.Raycast(feet, Vector2.right * dir, .8f, Ground);
             if (Near("Enemy", p, dir, 6f, .8f) && g.ammo > 0 && Time.time > nextThrow) { MobileInput.PressThrow(); nextThrow = Time.time + .45f; }
@@ -181,13 +183,15 @@ public static class PlaytestBot
         if (jump && grounded) MobileInput.PressJump();
     }
 
-    /// <summary>False if holding forward would end this jump in a pit while there is still ground to drop onto here.</summary>
-    static bool LandsOnGround(Vector2 p, Vector2 v)
+    /// <summary>False if holding forward would end this jump in a pit or on spikes while there is still safe ground to drop onto here.</summary>
+    static bool LandsSafely(Vector2 p, Vector2 v)
     {
         var below = Physics2D.Raycast(p + Vector2.up * .3f, Vector2.down, 14f, Ground);
         if (!below) return true; // already over the pit: keep going
         float g = -Physics2D.gravity.y * 3f, height = Mathf.Max(0f, p.y - below.point.y);
         float x = p.x + 6f * (v.y + Mathf.Sqrt(v.y * v.y + 2f * g * height)) / g;
+        var hazards = GameObject.FindGameObjectsWithTag("Hazard").Where(o => Mathf.Abs(o.transform.position.y - below.point.y) < .5f).Select(o => o.transform.position.x).ToArray();
+        if (hazards.Any(h => Mathf.Abs(h - x) < 1f) && !hazards.Any(h => Mathf.Abs(h - p.x) < 1f)) return false;
         return Physics2D.Raycast(new Vector2(x + .25f, below.point.y + 1.2f), Vector2.down, 14f, Ground);
     }
 

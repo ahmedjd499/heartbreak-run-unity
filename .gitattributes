@@ -11,3 +11,4 @@
 *.wav binary
 *.mp3 binary
 *.ttf binary
+*.sh text eol=lf

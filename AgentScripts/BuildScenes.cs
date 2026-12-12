@@ -18,7 +18,8 @@ public static class BuildScenes
     static readonly string[] Order = { "Intro", "SuitUp", "Level1_Denial", "Level2_Anger", "Level3_Bargaining", "Level4_Sadness", "Ending" };
 
     // ------------------------------------------------------------ level data (1 unit = 1 tile, y = height of the surface)
-    // A full jump covers about 5.3 tiles: leave at least 4.5 between a spike and the pit after it.
+    // A full jump covers about 5.3 tiles: leave at least 4.5 between a spike and the pit after it,
+    // and keep spikes more than 6 past the near edge of a pit, where a full jump lands.
     class Spec
     {
         public string theme, title, body, goal;
@@ -81,8 +82,8 @@ public static class BuildScenes
             light = new Color(.6f, .72f, 1f), lightPower = .07f, sky = new Color(.62f, .68f, .8f),
             ground = new[] { S(-10, 9, 0), S(12, 26, 0), S(29, 42, 1), S(45, 60, 0), S(64, 82, 0), S(85, 144, 0) },
             plats = new[] { S(15, 18, 2), S(33, 36, 3), S(50, 53, 2), S(54, 57, 4), S(70, 73, 2), S(92, 95, 2), S(113, 116, 2), S(124, 127, 2) },
-            spikes = new[] { V(4, 0), V(21.2f, 0), V(37.5f, 1), V(47.5f, 0), V(55.5f, 0), V(67, 0), V(77.5f, 0), V(90, 0), V(102, 0) },
-            guards = new[] { G(13, 20, 0), G(30.5f, 36, 1), G(49.5f, 54.4f, 0), G(69.5f, 76.2f, 0), G(92.5f, 99.5f, 0) },
+            spikes = new[] { V(4, 0), V(21.2f, 0), V(37.5f, 1), V(49.6f, 0), V(55.5f, 0), V(68, 0), V(77.5f, 0), V(90, 0), V(102, 0) },
+            guards = new[] { G(13, 20, 0), G(30.5f, 36, 1), G(50.8f, 54.4f, 0), G(70, 76.2f, 0), G(92.5f, 99.5f, 0) },
             hearts = new[] { V(10.5f, 2.6f), V(34.5f, 3.7f), V(43.5f, 2.8f), V(55.5f, 4.7f), V(62, 2.6f), V(93.5f, 2.7f), V(114.5f, 2.7f) },
             ammo = new[] { V(16.5f, 2.7f), V(31, 1.7f), V(51.5f, 2.7f), V(66, .7f), V(86.5f, .7f), V(105, .7f), V(125.5f, 2.7f) },
             keyAt = new Vector2[0],
@@ -601,11 +602,11 @@ public static class BuildScenes
             Light("Lamp Light", bar, new Vector3(x, 2.3f), Light2D.LightType.Point, new Color(1f, .74f, .42f), .75f, 3.6f);
         }
         Ambient(bar, "Smoke", "soft", new Vector3(60f, 1.6f, 0f), new Vector3(10f, 2f, 1f), 1f, new Vector2(6f, 9f), new Vector2(2f, 4f), new Color(.8f, .75f, 1f, .07f), new Color(1f, .8f, .7f, .06f), V(-.2f, .02f), V(.2f, .12f), 25);
-        Animator hero2 = Actress(bar, new Vector3(59.1f, .36f), false, 10, "Hero At Bar", "bare_glass_0", "HeroActor", "Glass"),
-            boss = Actress(bar, new Vector3(61.2f, 0f), true, 9, "Kidnapper At Bar", "boss_glass_0", "BossActor", "Glass");
+        Animator hero2 = Actress(bar, new Vector3(59.3f, .345f), false, 10, "Hero At Bar", "bare_glass_0", "HeroActor", "Glass"),
+            boss = Actress(bar, new Vector3(61f, 0f), true, 9, "Kidnapper At Bar", "boss_glass_0", "BossActor", "Glass");
 
         Transform wide = Spot("CamWide", .6f, 1.4f), atHero = Spot("CamHero", -.6f, .75f), atLina = Spot("CamLina", .7f, .75f), eyes = Spot("CamEyes", -.75f, .95f), between = Spot("CamBetween", 2.4f, 1.1f), ground = Spot("CamGround", 5f, .5f), wound = Spot("BurstWound", 4.5f, .75f),
-            barWide = Spot("CamBar", 60.15f, 1.25f), barHero = Spot("CamBarHero", 59.5f, .95f), barBoss = Spot("CamBarBoss", 60.9f, 1.1f);
+            barWide = Spot("CamBar", 60.15f, 1.25f), barHero = Spot("CamBarHero", 59.5f, .95f), barBoss = Spot("CamBarBoss", 60.7f, 1.1f), toast = Spot("CamToast", 60.15f, 1.15f);
         var cut = Cutscene(cam, "", false);
         CanvasGroup tint = Layer("Tint"), curtain = Layer("Curtain"), flash = Layer("Flash"), card = Layer("Card");
         cut.beats = new[]
@@ -633,7 +634,10 @@ public static class BuildScenes
             Say("HERO", "...", null, barHero, 1.6f, Anim(0f, hero2, "Sip")),
             Say("KIDNAPPER", "And now there is nobody left to save.", "ending_8", barBoss, 1.7f, Anim(0f, boss, "Glass")),
             Say("HERO", "Then pour another one.", "ending_9", barHero, 1.7f, Anim(0f, hero2, "Glass")),
-            Act(1.9f, barWide, 2.7f, false, Anim(.2f, hero2, "Toast"), Anim(.2f, boss, "Toast"), Hit(.5f, "clink"), Fade(1f, curtain, 0f, .55f, .9f)),
+            // They lean in until the glasses touch, exactly on the clink, then settle back.
+            Act(2.6f, toast, 1.7f, false, Anim(.3f, hero2, "Toast"), Anim(.3f, boss, "Toast"),
+                Move(.3f, hero2.transform, new Vector3(59.49f, .345f), .35f, IntroCutscene.Ease.In), Move(.3f, boss.transform, new Vector3(60.81f, 0f), .35f, IntroCutscene.Ease.In), Hit(.65f, "clink", .12f),
+                Move(1.15f, hero2.transform, new Vector3(59.3f, .345f), .5f), Move(1.15f, boss.transform, new Vector3(61f, 0f), .5f), Fade(1.6f, curtain, 0f, .55f, .9f)),
         };
         cut.endScreen = Put("EndingUI", null, Vector3.zero);
         cut.endScreen.SetActive(false);

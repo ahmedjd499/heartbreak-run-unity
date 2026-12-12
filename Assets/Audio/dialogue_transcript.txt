@@ -8,14 +8,18 @@ INTRO — Hero (Puck): Lina! Hold on! I'm coming for you!
 
 SUIT UP — Hero (Puck): She may have said no... but I will not leave her behind. Lina, stay strong. I am coming.
 
-ENDING, park — Lina (Zephyr): You came back for me. Thank you...
-  (The game uses only this first part of ending_voice.wav. The lines below were made with the Kokoro voices af_heart, am_puck and am_onyx: see AgentScripts/make_voice.py.)
-ENDING, park — Lina: Thank you for saving me. But I don't love you.
-ENDING, park — Hero: After everything I did for you?
-ENDING, park — Hero: Not again.
-ENDING, bar — Kidnapper: Five hits. You throw hard.
-ENDING, bar — Hero: You took her from me.
-ENDING, bar — Kidnapper: She said no to me too, you know.
-ENDING, bar — Hero: ...
-ENDING, bar — Kidnapper: And now there is nobody left to save.
-ENDING, bar — Hero: Then pour another one.
+ENDING, park (files in Assets/Audio/Voice)
+ending_1.wav — Lina (Zephyr): You came back for me. Thank you...   [cut from ending_voice.wav]
+ending_2.wav — Lina (Zephyr): Thank you for saving me. But... I don't love you.
+ending_3.wav — Hero (Puck): After everything I did for you?
+ending_4.wav — Hero (Puck): Not again.
+ending_gasp.wav — Lina (Zephyr): Ah!
+
+ENDING, bar
+ending_5.wav — Kidnapper (Algenib): Five hits. You throw hard.
+ending_6.wav — Hero (Puck): You took her from me.
+ending_7.wav — Kidnapper (Algenib): She said no to me too, you know.
+ending_8.wav — Kidnapper (Algenib): And now there is nobody left to save.
+ending_9.wav — Hero (Puck): Then pour another one.
+
+ending_2 to ending_gasp were made with Gemini TTS: see AgentScripts/make_voice.py. To replace one, keep the file name.

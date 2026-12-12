@@ -58,8 +58,8 @@ An ammo bundle gives four shurikens.
 
 ## Audio
 
-Runtime clips are loaded from `Assets/Resources/Audio`. Voice lines for the cutscenes are in `Assets/Audio/Voice`, cut from the original dialogue recordings. The ending lines after the first were synthesized with Kokoro (`AgentScripts/make_voice.py`), and the ending has its own music in `Assets/Audio/Music`. The spoken text is in `dialogue_transcript.txt`. Change the music and effects volume in `AudioService.cs`.
+Runtime clips are loaded from `Assets/Resources/Audio`. Voice lines for the cutscenes are in `Assets/Audio/Voice`, cut from the original dialogue recordings. `AgentScripts/make_voice.py` speaks the ending lines with Gemini TTS, the same voices as the originals; it needs `GEMINI_API_KEY`. To use your own recordings, replace the WAV files under the same names. The ending has its own music in `Assets/Audio/Music`. The spoken text is in `dialogue_transcript.txt`. Change the music and effects volume in `AudioService.cs`.
 
 ## Credits
 
-Font: Lilita One, SIL Open Font License (`Assets/Fonts/LilitaOne-OFL.txt`). Ending voices: Kokoro-82M, Apache 2.0.
+Font: Lilita One, SIL Open Font License (`Assets/Fonts/LilitaOne-OFL.txt`). Ending voices: Gemini TTS.
