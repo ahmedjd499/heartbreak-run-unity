@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "com.unity.2d.animation": "17.0.4",
+    "com.unity.2d.common": "16.0.2",
+    "com.unity.2d.psdimporter": "16.0.3",
+    "com.unity.2d.tilemap": "1.0.0",
+    "com.unity.cinemachine": "2.9.7",
+    "com.unity.pipeline": "1.1.0",
+    "com.unity.render-pipelines.universal": "14.0.10",
+    "com.unity.textmeshpro": "3.0.6",
+    "com.unity.ugui": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0"
+  }
+}

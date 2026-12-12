@@ -1,0 +1,11 @@
+HEARTBREAK RUN CHARACTER DIALOGUE
+
+INTRO — Hero (Puck): Lina, I know this is sudden, but... will you marry me?
+INTRO — Lina (Zephyr): I'm sorry. You're wonderful, but my answer is no.
+INTRO — Hero (Puck): No... I understand. I just wanted you to know how I feel.
+INTRO — Lina (Zephyr): Wait! Who are you? Put me down!
+INTRO — Hero (Puck): Lina! Hold on! I'm coming for you!
+
+SUIT UP — Hero (Puck): She may have said no... but I will not leave her behind. Lina, stay strong. I am coming.
+
+ENDING — Lina (Zephyr): You came back for me. Thank you... and please, let's talk before the next adventure.
