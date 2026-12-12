@@ -29,7 +29,7 @@ public class Hud : MonoBehaviour
         shownScore = GameManager.I.score;
         lastHp = GameManager.I.hp;
         lastAmmo = GameManager.I.ammo;
-        objective.text = goal;
+        Loc.Put(objective, Loc.T(goal));
         Banner(title, body);
     }
 
@@ -71,8 +71,8 @@ public class Hud : MonoBehaviour
 
     IEnumerator BannerRoutine(string heading, string text)
     {
-        bannerTitle.text = heading;
-        bannerBody.text = text;
+        Loc.Put(bannerTitle, Loc.T(heading));
+        Loc.Put(bannerBody, Loc.T(text));
         for (float t = 0f; t < 1f; t += Time.deltaTime / .35f)
         {
             banner.alpha = t;

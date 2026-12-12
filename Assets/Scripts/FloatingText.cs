@@ -7,7 +7,7 @@ public class FloatingText : MonoBehaviour
     public float life = .9f, rise = 1f;
     float age;
 
-    public void Show(string message, Color color) { label.text = message; label.color = color; }
+    public void Show(string message, Color color) { Loc.Put(label, message); label.color = color; }
 
     void Update()
     {

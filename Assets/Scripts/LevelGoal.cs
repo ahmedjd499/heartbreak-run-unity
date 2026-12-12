@@ -24,7 +24,7 @@ public class LevelGoal : MonoBehaviour
         else if (Time.time > nextHint)
         {
             nextHint = Time.time + 2f;
-            Fx.I.Text(transform.position + Vector3.up * 2.3f, boss ? "DEFEAT THE KIDNAPPER" : "FIND " + (keysNeeded - GameManager.I.keysGot) + " MORE", Fx.Gold);
+            Fx.I.Text(transform.position + Vector3.up * 2.3f, boss ? Loc.T("DEFEAT THE KIDNAPPER") : Loc.T("FIND {0} MORE", keysNeeded - GameManager.I.keysGot), Fx.Gold);
         }
     }
 

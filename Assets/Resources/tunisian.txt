@@ -1,0 +1,56 @@
+# English <tab> Tunisian <tab> voice clip (in Resources/Audio/tn). \n is a line break. Shadda marks guide the voices and are not shown.
+HERO	محسن
+LINA	جميلة
+KIDNAPPER	الخاطف
+Lina, I know this is sudden, but... will you marry me?	جميلة، نعرف اللي الحكاية جات فيسع، أما... تقبل تعرّس بيّا؟	intro_1
+I'm sorry. You're wonderful, but my answer is no.	سامحني محسن. إنتي راجل باهي برشا، أما جوابي لا.	intro_2
+No... I understand. I just wanted you to know how I feel.	لا لا... فاهمك. حبّيتك كان تعرف شنوّة في قلبي.	intro_3
+Wait! Who are you? Put me down!	استنّى! شكونك إنتي؟ نزّلني!	intro_4
+Lina! Hold on! I'm coming for you!	جميلة! شدّ صحيح! هاني جايك!	intro_5
+She may have said no...	صحيح قالتلي لا...	suitup_1
+...but I will not leave her behind.	...أما موش باش نخلّيها وحدها.	suitup_2
+Lina, stay strong.	جميلة، خلّيك قويّة.	suitup_3
+I am coming.	هاني جاي.	suitup_4
+You came back for me. Thank you...	رجعت على خاطري. يعيّشك...	ending_1
+Thank you for saving me. But I don't love you.	يعيّشك اللي منّعتني. أما ما نحبّكش.	ending_2
+After everything I did for you?	بعد اللي عملتو الكل على خاطرك؟	ending_3
+Not again.	موش مرّة أخرى.	ending_4
+Five hits. You throw hard.	خمسة ضربات. إيدك ثقيلة.	ending_5
+You took her from me.	خذيتها منّي.	ending_6
+She said no to me too, you know.	راهي حتّى أنا قالتلي لا.	ending_7
+Well... she won't be saying no to anyone now.	إيه... توّة ما عادش باش تقول لا لحتّى حد.	ending_8
+Then pour another one.	مالا صبّ كاس آخر.	ending_9
+HEARTBREAK RUN	جرية قلب مكسور
+She said no. Then she was taken.	قالتلو لا. ومبعد خطفوها.
+PRESS ENTER OR TAP TO START	انزل ENTER ولا المس الشاشة باش تبدا
+MOVE  A D or arrows     JUMP  Space     THROW  X     PAUSE  Esc	تحرّك  A D ولا الأسهم     نقّز  Space     ارمي  X     وقّف  Esc
+ENTER / TAP	ENTER ولا المس
+LATER THAT NIGHT	في نفس الليلة
+THE END	النهاية
+Denial. Anger. Bargaining. Sadness.\nHe never reached acceptance.	إنكار. غضب. مساومة. حزن.\nعمرو ما وصل للقبول.
+SCORE	النقاط
+FINAL SCORE	النتيجة
+PLAY AGAIN	عاود العب
+PAUSED	وقفة
+RESUME	كمّل
+RESTART LEVEL	عاود المرحلة
+TITLE SCREEN	الشاشة الأولى
+LEVEL 1: DENIAL	المرحلة 1: الإنكار
+LEVEL 2: ANGER	المرحلة 2: الغضب
+LEVEL 3: BARGAINING	المرحلة 3: المساومة
+LEVEL 4: SADNESS	المرحلة 4: الحزن
+She is coming back. She has to be.	باش ترجع. لازمها ترجع.
+Burn it all down.	احرق كل شي.
+Three keys, and everything goes back to how it was.	ثلاثة مفاتح، وكل شي يرجع كيما كان.
+It is dark. Keep walking anyway.	الدنيا ظلام. كمّل امشي.
+Reach the gate	أوصل للباب
+Find 3 keys to open the gate	لوّج على 3 مفاتح باش تحلّ الباب
+Defeat the kidnapper and save Lina	اغلب الخاطف ومنّع جميلة
+LEVEL CLEAR	كمّلت المرحلة
+THE KIDNAPPER	الخاطف
+Dodge the knives. Hit him 5 times.	ابعد على السكاكن. اضربو 5 مرّات.
+KIDNAPPER DEFEATED	غلبت الخاطف
+The gate is open. Go to Lina!	الباب تحلّ. امشي لجميلة!
+DEFEAT THE KIDNAPPER	اغلب الخاطف قبل
+FIND {0} MORE	مازال {0}
+KEY {0}/{1}	مفتاح {0}/{1}

@@ -86,6 +86,7 @@ public static class BuildAssets
         foreach (var d in new[] { Pre, Anim, Cfg, "Assets/Tilemaps/" }) Directory.CreateDirectory(d);
         Import();
         Font();
+        ArabicFont();
         Tiles();
         Animations();
         Prefabs();
@@ -201,6 +202,30 @@ public static class BuildAssets
         outline.SetFloat("_FaceDilate", .18f);
         AssetDatabase.CreateAsset(outline, "Assets/Fonts/LilitaOne Outline.mat");
         EditorUtility.SetDirty(fa);
+    }
+
+    /// <summary>Letters for the Tunisian text. LilitaOne falls back to this font for everything it does not have.</summary>
+    public static void ArabicFont()
+    {
+        const string path = "Assets/Fonts/Lalezar SDF.asset";
+        if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path)) return;
+        var fa = TMP_FontAsset.CreateFontAsset(Load<Font>("Assets/Fonts/Lalezar-Regular.ttf"), 80, 8, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 1024, AtlasPopulationMode.Dynamic, false);
+        fa.name = "Lalezar SDF";
+        var face = fa.faceInfo; face.scale = 1.25f; fa.faceInfo = face; // Lalezar letters are small next to LilitaOne
+        AssetDatabase.CreateAsset(fa, path);
+        fa.material.name = "Lalezar SDF Material";
+        fa.atlasTexture.name = "Lalezar SDF Atlas";
+        AssetDatabase.AddObjectToAsset(fa.material, fa);
+        AssetDatabase.AddObjectToAsset(fa.atlasTexture, fa);
+        // Plain letters and punctuation, then the joined forms Loc.Shape uses. The font has no separate glyphs for the isolated forms.
+        var codes = Enumerable.Range(0x621, 0x1A).Concat(Enumerable.Range(0x641, 0xA)).Concat(new[] { 0x60C, 0x61B, 0x61F, 0x67E, 0x6A4, 0xFB57, 0xFB58, 0xFB59, 0xFB6B, 0xFB6C, 0xFB6D }).Concat(Enumerable.Range(0xFE80, 0x7D));
+        string missing;
+        fa.TryAddCharacters(new string(codes.Select(i => (char)i).ToArray()), out missing);
+        fa.atlasPopulationMode = AtlasPopulationMode.Static;
+        EditorUtility.SetDirty(fa);
+        FontAsset.fallbackFontAssetTable = new List<TMP_FontAsset> { fa };
+        EditorUtility.SetDirty(FontAsset);
+        Debug.Log("Lalezar SDF: " + fa.characterTable.Count + " characters");
     }
 
     static TMP_FontAsset FontAsset { get { return Load<TMP_FontAsset>("Assets/Fonts/LilitaOne SDF.asset"); } }
@@ -756,8 +781,32 @@ public static class BuildAssets
         Place(scrim.rectTransform, BC, new Vector2(0, 50), new Vector2(1240, 170));
         Place(Txt("Start", scrim.transform, "PRESS ENTER OR TAP TO START", 50, Cream, TextAlignmentOptions.Center, false).rectTransform, C, new Vector2(0, 28), new Vector2(1180, 70));
         Place(Txt("Controls", scrim.transform, "MOVE  A D or arrows     JUMP  Space     THROW  X     PAUSE  Esc", 32, Gold, TextAlignmentOptions.Center, false).rectTransform, C, new Vector2(0, -36), new Vector2(1180, 50));
+        LanguageSwitch(title.transform);
         Events(root);
         Save(canvas.gameObject, "CutsceneUI");
+    }
+
+    static void LanguageSwitch(Transform title)
+    {
+        var language = new GameObject("Language", typeof(RectTransform)).AddComponent<LanguageButton>();
+        language.transform.SetParent(title, false);
+        Place((RectTransform)language.transform, TR, new Vector2(-40, -40), new Vector2(260, 96));
+        var b = Btn("Button", language.transform, "ENGLISH", C, Vector2.zero, new Vector2(260, 96), language.Switch);
+        b.navigation = new Navigation { mode = Navigation.Mode.None };
+        language.label = b.GetComponentInChildren<TMP_Text>();
+    }
+
+    /// <summary>Adds the Arabic font and the language button to the existing project without rebuilding anything else.</summary>
+    public static string AddTunisian()
+    {
+        ArabicFont();
+        const string path = Pre + "CutsceneUI.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        var title = root.transform.Find("Title");
+        if (!title.Find("Language")) { LanguageSwitch(title); PrefabUtility.SaveAsPrefabAsset(root, path); }
+        PrefabUtility.UnloadPrefabContents(root);
+        AssetDatabase.SaveAssets();
+        return "language button ready";
     }
 
     static Image Overlay(string name, Transform root, Color color)

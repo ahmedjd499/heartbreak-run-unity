@@ -90,7 +90,8 @@ public class IntroCutscene : MonoBehaviour
         yield return null;
         if (title)
         {
-            yield return new WaitUntil(() => skip || Advance);
+            var language = title.GetComponentInChildren<LanguageButton>();
+            yield return new WaitUntil(() => !GameManager.I.Loading && (skip || Advance && !(language && Input.GetMouseButtonDown(0) && language.UnderPointer)));
             AudioService.I.PlayClick();
             for (float t = 1f; t > 0f; t -= Time.deltaTime / .4f) { title.alpha = t; yield return null; }
             title.gameObject.SetActive(false);
@@ -120,15 +121,18 @@ public class IntroCutscene : MonoBehaviour
         bool talking = !string.IsNullOrEmpty(b.line);
         if (talking)
         {
-            speakerText.text = b.speaker;
-            lineText.text = b.line;
+            Loc.Put(speakerText, Loc.T(b.speaker));
+            Loc.Put(lineText, Loc.T(b.line));
+            lineText.horizontalAlignment = Loc.Tunisian ? HorizontalAlignmentOptions.Right : HorizontalAlignmentOptions.Left;
             lineText.maxVisibleCharacters = 0;
         }
-        AudioService.I.PlayVoice(b.voice);
+        var voice = Loc.Voice(b.voice);
+        int length = talking ? lineText.text.Length : 0;
+        AudioService.I.PlayVoice(voice);
 
         Vector3 p0 = camPos;
         float z0 = cam.orthographicSize, elapsed = 0f;
-        float typing = b.voice ? b.voice.length * .8f : b.line.Length * .04f;
+        float typing = voice ? voice.length * .8f : length * .04f;
         int typed = 0;
         MobileInput.TakeJumpPress();
         while (true)
@@ -141,8 +145,8 @@ public class IntroCutscene : MonoBehaviour
             cam.orthographicSize = Mathf.Lerp(z0, b.zoom, t);
             dialogue.alpha = Mathf.MoveTowards(dialogue.alpha, talking ? 1f : 0f, Time.deltaTime * 4f);
 
-            int letters = Mathf.Min(b.line.Length, Mathf.CeilToInt(b.line.Length * elapsed / Mathf.Max(typing, .01f)));
-            if (!b.voice && letters / 3 > typed / 3) AudioService.I.PlayBlip();
+            int letters = Mathf.Min(length, Mathf.CeilToInt(length * elapsed / Mathf.Max(typing, .01f)));
+            if (!voice && letters / 3 > typed / 3) AudioService.I.PlayBlip();
             typed = lineText.maxVisibleCharacters = letters;
 
             yield return null;
