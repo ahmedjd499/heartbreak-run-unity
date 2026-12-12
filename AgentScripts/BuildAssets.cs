@@ -284,7 +284,7 @@ public static class BuildAssets
             ("Draw", Clip("Ninja_Draw", "ninja_draw", 5, 11, false)), ("Dash", Load<AnimationClip>(Anim + "Ninja_Run.anim")), ("Unmask", Clip("Ninja_Unmask", "ninja_unmask", 4, 3.5f, false)),
             ("Bare", Clip("Bare_Idle", "bare_idle", 4, 5, true)), ("BareSad", Clip("Bare_Sad", "bare_sad", 4, 5, true)), ("BareAngry", Clip("Bare_Angry", "bare_angry", 4, 5, true)),
             ("BareThrow", Clip("Bare_Throw", "bare_throw", 2, 4, false)), ("Glass", Clip("Bare_Glass", "bare_glass", 4, 4, true)), ("Sip", Clip("Bare_Sip", "bare_sip", 4, 3, false)),
-            ("Toast", Clip("Bare_Toast", "bare_toast", 3, 7, false)));
+            ("Toast", Clip("Bare_Toast", "bare_toast", 3, 7, false)), ("Laugh", Clip("Bare_Laugh", "bare_laugh", 4, 11, true)));
         // Carried overhead: the clip lays her on her back, the other clips fall back to upright.
         var carried = Clip("Lina_Carried", "lina_carried", 2, 6, true);
         AnimationUtility.SetEditorCurve(carried, EditorCurveBinding.FloatCurve("", typeof(Transform), "localEulerAnglesRaw.z"), AnimationCurve.Constant(0f, 2f / 6f, -80f));
@@ -293,7 +293,7 @@ public static class BuildAssets
         AnimationUtility.SetEditorCurve(drop, EditorCurveBinding.FloatCurve("", typeof(Transform), "localEulerAnglesRaw.z"), new AnimationCurve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(.12f, 8f, 0f, 0f), new Keyframe(.5f, -88f, -420f, 0f)));
         Actor("LinaActor", ("Fall", drop), ("Idle", Clip("Lina_Idle", "lina_idle", 4, 5, true)), ("Sad", Clip("Lina_Sad", "lina_sad", 4, 5, true)), ("Carried", carried), ("Walk", Clip("Lina_Walk", "lina_walk", 6, 8, true)));
         Actor("BossActor", ("Run", bossRun), ("Idle", bossIdle), ("Carry", Clip("Boss_Carry", "boss_carry", 8, 11, true)),
-            ("Glass", Clip("Boss_Glass", "boss_glass", 4, 4, true)), ("Sip", Clip("Boss_Sip", "boss_sip", 4, 3, false)), ("Toast", Clip("Boss_Toast", "boss_toast", 3, 7, false)));
+            ("Glass", Clip("Boss_Glass", "boss_glass", 4, 4, true)), ("Sip", Clip("Boss_Sip", "boss_sip", 4, 3, false)), ("Toast", Clip("Boss_Toast", "boss_toast", 3, 7, false)), ("Laugh", Clip("Boss_Laugh", "boss_laugh", 4, 9, true)));
     }
 
     static void Actor(string name, params (string, AnimationClip)[] states)

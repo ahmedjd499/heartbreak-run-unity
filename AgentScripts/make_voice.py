@@ -2,7 +2,8 @@
 Needs the GEMINI_API_KEY environment variable. Only the lines and styles below are sent to Google.
 Run from the project root:
     python AgentScripts/make_voice.py              all lines
-    python AgentScripts/make_voice.py ending_4     only the named lines"""
+    python AgentScripts/make_voice.py ending_4     only the named lines
+The free tier allows about 10 lines a day per model. GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts uses the lighter model."""
 import base64
 import io
 import json
@@ -18,6 +19,7 @@ import numpy as np
 OUT = "Assets/Audio/Voice"
 MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 URL = os.environ.get("GEMINI_TTS_URL", "https://generativelanguage.googleapis.com/v1beta/interactions")
+LONGEST = {"ending_laugh_2": 5.4}  # seconds; cut there with a fade
 VOICES = {"lina": "Zephyr", "hero": "Puck", "kidnapper": "Algenib"}
 LINES = {
     "ending_2": ("lina", "Thank you for saving me. But... I don't love you.", "gentle and sad, a pause before the second sentence"),
@@ -26,8 +28,10 @@ LINES = {
     "ending_5": ("kidnapper", "Five hits. You throw hard.", "deep, dry and tired, half amused"),
     "ending_6": ("hero", "You took her from me.", "flat and empty"),
     "ending_7": ("kidnapper", "She said no to me too, you know.", "deep, quiet, confessing"),
-    "ending_8": ("kidnapper", "And now there is nobody left to save.", "deep, slow and grim"),
-    "ending_9": ("hero", "Then pour another one.", "numb and resigned"),
+    "ending_8": ("kidnapper", "Well... she won't be saying no to anyone now.", "deep, slow, a wicked joke, starting to chuckle at the end"),
+    "ending_9": ("hero", "Then pour another one.", "grinning, catching his breath after laughing hard"),
+    "ending_laugh_1": ("kidnapper", "Mwah ha ha ha ha ha! Ah ha ha ha ha ha!", "a loud, hard, evil villain laugh from the belly, only laughing, no words"),
+    "ending_laugh_2": ("hero", "Heh... ha ha ha ha ha! Ah ha ha ha ha!", "a dark laugh that starts low and bursts out loud and unhinged, only laughing, no words"),
     "ending_gasp": ("lina", "Ah!", "a short, shocked gasp of pain"),
 }
 
@@ -71,6 +75,9 @@ if __name__ == "__main__":
         who, text, style = LINES[name]
         a, sr = speak(key, VOICES[who], text, style)
         a = tidy(a, sr)
+        if name in LONGEST and len(a) > LONGEST[name] * sr:
+            a, fade = a[:int(LONGEST[name] * sr)].copy(), int(.6 * sr)
+            a[-fade:] *= np.linspace(1, 0, fade)
         with wave.open(f"{OUT}/{name}.wav", "wb") as w:
             w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
             w.writeframes((a * 32767).astype(np.int16).tobytes())

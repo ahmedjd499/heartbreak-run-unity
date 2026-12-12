@@ -609,6 +609,10 @@ public static class BuildScenes
             barWide = Spot("CamBar", 60.15f, 1.25f), barHero = Spot("CamBarHero", 59.5f, .95f), barBoss = Spot("CamBarBoss", 60.7f, 1.1f), toast = Spot("CamToast", 60.15f, 1.15f);
         var cut = Cutscene(cam, "", false);
         CanvasGroup tint = Layer("Tint"), curtain = Layer("Curtain"), flash = Layer("Flash"), card = Layer("Card");
+        // The kidnapper cracks first, the hero joins in, and the room shakes and reddens with them.
+        var laugh = Act(6.1f, toast, 1.5f, false, Anim(0f, boss, "Laugh"), Anim(.6f, hero2, "Laugh"), new IntroCutscene.Cue { delay = .6f, sound = Voice("ending_laugh_2") },
+            Fade(.8f, tint, 0f, .3f, 2.6f), Hit(1.2f, null, .18f), Hit(2.1f, null, .22f), Hit(3f, null, .28f), Hit(4f, null, .45f), Hit(4.6f, null, .3f), Fade(4.9f, tint, .3f, 0f, 1f));
+        laugh.voice = Voice("ending_laugh_1");
         cut.beats = new[]
         {
             Act(2.3f, atHero, 2.1f, false, Track(0f, "ending_park"), Anim(.5f, hero, "Unmask"), Hit(1.05f, "whoosh"), Anim(1.75f, hero, "Bare"),
@@ -632,8 +636,9 @@ public static class BuildScenes
             Say("HERO", "You took her from me.", "ending_6", barHero, 1.8f),
             Say("KIDNAPPER", "She said no to me too, you know.", "ending_7", barBoss, 1.8f, Anim(0f, boss, "Sip")),
             Say("HERO", "...", null, barHero, 1.6f, Anim(0f, hero2, "Sip")),
-            Say("KIDNAPPER", "And now there is nobody left to save.", "ending_8", barBoss, 1.7f, Anim(0f, boss, "Glass")),
-            Say("HERO", "Then pour another one.", "ending_9", barHero, 1.7f, Anim(0f, hero2, "Glass")),
+            Say("KIDNAPPER", "Well... she won't be saying no to anyone now.", "ending_8", barBoss, 1.6f, Anim(0f, boss, "Glass"), Anim(0f, hero2, "Glass")),
+            laugh,
+            Say("HERO", "Then pour another one.", "ending_9", barHero, 1.7f, Anim(0f, hero2, "Glass"), Anim(0f, boss, "Glass")),
             // They lean in until the glasses touch, exactly on the clink, then settle back.
             Act(2.6f, toast, 1.7f, false, Anim(.3f, hero2, "Toast"), Anim(.3f, boss, "Toast"),
                 Move(.3f, hero2.transform, new Vector3(59.49f, .345f), .35f, IntroCutscene.Ease.In), Move(.3f, boss.transform, new Vector3(60.81f, 0f), .35f, IntroCutscene.Ease.In), Hit(.65f, "clink", .12f),

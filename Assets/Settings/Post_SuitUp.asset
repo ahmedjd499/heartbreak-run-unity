@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-7517029804543218967
+--- !u!114 &-7227497751528634584
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -50,7 +50,7 @@ MonoBehaviour:
   dirtIntensity:
     m_OverrideState: 1
     m_Value: 0
---- !u!114 &-667390562387007149
+--- !u!114 &-1521388643114462444
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -91,10 +91,10 @@ MonoBehaviour:
   m_Name: Post_SuitUp
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: -7517029804543218967}
-  - {fileID: 746954571705789808}
-  - {fileID: -667390562387007149}
---- !u!114 &746954571705789808
+  - {fileID: -7227497751528634584}
+  - {fileID: 6252739630390718751}
+  - {fileID: -1521388643114462444}
+--- !u!114 &6252739630390718751
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

@@ -19,7 +19,9 @@ ENDING, bar
 ending_5.wav — Kidnapper (Algenib): Five hits. You throw hard.
 ending_6.wav — Hero (Puck): You took her from me.
 ending_7.wav — Kidnapper (Algenib): She said no to me too, you know.
-ending_8.wav — Kidnapper (Algenib): And now there is nobody left to save.
+ending_8.wav — Kidnapper (Algenib): Well... she won't be saying no to anyone now.
+ending_laugh_1.wav — Kidnapper (Algenib): loud evil laugh
+ending_laugh_2.wav — Hero (Puck): joins in, low at first, then bursts out
 ending_9.wav — Hero (Puck): Then pour another one.
 
 ending_2 to ending_gasp were made with Gemini TTS: see AgentScripts/make_voice.py. To replace one, keep the file name.

@@ -117,6 +117,9 @@ STAND = dict(lean=0, legs=((6, 2), (-7, -9)), arms=((12, 26), (-12, 4)), head=0,
 def face(c, hp, mood, lash=False):
     ex, ey = hp[0] + 9, hp[1] - 2
     for dx in (0, 15):
+        if mood == "laugh":
+            c.line([(ex + dx - 5, ey - 2), (ex + dx, ey + 3), (ex + dx + 5, ey - 2)], 2.8, INK, 0)
+            continue
         if mood == "shut":
             c.line([(ex + dx - 4, ey), (ex + dx + 4, ey - 1)], 2.6, INK, 0)
             continue
@@ -124,7 +127,7 @@ def face(c, hp, mood, lash=False):
         c.oval((ex + dx + 1.4, ey + 2.6), 1.5, 2, "#FFFFFF", 0)
         if lash:
             c.line([(ex + dx - 4, ey + 6), (ex + dx + 4.5, ey + 7.5)], 2.4, INK, 0)
-    if mood == "angry":
+    if mood in ("angry", "laugh"):
         c.line([(ex - 5, ey + 13), (ex + 4, ey + 8)], 2.8, INK, 0)
         c.line([(ex + 11, ey + 8), (ex + 20, ey + 13)], 2.8, INK, 0)
     elif mood == "sad":
@@ -138,6 +141,10 @@ def mouth(c, hp, mood):
         c.line([(x - 5, y - 2), (x, y + 1), (x + 5, y - 2)], 2.4, INK, 0)
     elif mood == "shout":
         c.oval((x, y), 5, 6, "#7A1F2B", 2)
+    elif mood == "laugh":
+        c.poly([(x - 12, y + 6), (x + 11, y + 7), (x + 8, y - 6), (x, y - 10), (x - 8, y - 6)], "#7A1F2B", 2.4)
+        c.poly([(x - 10, y + 5), (x + 9, y + 6), (x + 8, y + 1.5), (x - 8.5, y + .5)], "#FFFFFF", 0)
+        c.oval((x, y - 6.5), 4.5, 2.4, PAL["coral"], 0)
     elif mood == "angry":
         c.line([(x - 5, y), (x + 5, y)], 2.4, INK, 0)
     else:
@@ -318,7 +325,12 @@ def figure(c, kind, pose, mood="happy", ph=0.0):
         c.oval((x + 10, y - 1), 21, 23, PAL["cream"], 2, 4)
         c.poly([(x - 3, y + 7), (x + 8, y + 3), (x + 6, y - 2), (x - 2, y - 1)], PAL["red"], 1.6)
         c.poly([(x + 13, y + 3), (x + 24, y + 7), (x + 22, y - 1), (x + 14, y - 2)], PAL["red"], 1.6)
-        c.line([(x + 3, y - 13), (x + 9, y - 10), (x + 18, y - 13)], 2.6, INK, 0)
+        if mood == "laugh":  # the mask splits into a jagged grin
+            c.poly([(x - 5, y - 5), (x + 10, y - 8), (x + 26, y - 5), (x + 20, y - 17), (x + 10, y - 21), (x + 1, y - 17)], "#1A1228", 1.6)
+            for dx in (0, 7, 14):
+                c.poly([(x + dx - 1, y - 7), (x + dx + 5, y - 7), (x + dx + 2, y - 12)], PAL["cream"], 0)
+        else:
+            c.line([(x + 3, y - 13), (x + 9, y - 10), (x + 18, y - 13)], 2.6, INK, 0)
         if p.get("hurt"):  # plasters from the fight
             c.line([(x - 26, y + 14), (x - 10, y + 28)], 8, "#F0C9A0", 2.4)
             c.line([(x - 25, y + 28), (x - 11, y + 14)], 8, "#F0C9A0", 2.4)
@@ -433,6 +445,11 @@ def cutscene_frames(idle):
     for i, a in enumerate(((70, 118), (88, 104), (80, 108))):
         frame(f"bare_toast_{i}", "bare", dict(lean=4 * i, arms=(a, (-12, 4)), glass=True), "sad", i / 4)
         frame(f"boss_toast_{i}", "boss", dict(lean=4 * i, arms=(a, (-12, 4)), glass=True, hurt=True), "angry", i / 4, 384, 1.7)
+    # Laughing: thrown back, shoulders pumping, a hand on the belly
+    for i, (l, up) in enumerate(((-9, 0), (-14, 4), (-18, 1), (-13, 5))):
+        laugh = dict(lean=l, bob=up, arms=((62 + 5 * up, 104 + 4 * up), (30, 95 - 3 * up)), glass=True)
+        frame(f"bare_laugh_{i}", "bare", laugh, "laugh", i / 4)
+        frame(f"boss_laugh_{i}", "boss", dict(laugh, hurt=True), "laugh", i / 4, 384, 1.7)
     frame("bare_throw_0", "bare", dict(lean=-8, legs=((24, 6), (-22, -34)), arms=((150, 190), (30, 60)), star=True), "angry", 0)
     frame("bare_throw_1", "bare", dict(lean=18, legs=((24, 6), (-22, -34)), arms=((92, 88), (-50, -10)), fast=True), "angry", .5)
     frame("lina_fall_0", "lina", dict(lean=-16, legs=((26, 8), (4, -18)), arms=((100, 130), (70, 110)), wound=True), "shout", .2)
