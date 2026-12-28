@@ -1,0 +1,27 @@
+HEARTBREAK RUN CHARACTER DIALOGUE
+
+INTRO — Hero (Puck): Lina, I know this is sudden, but... will you marry me?
+INTRO — Lina (Zephyr): I'm sorry. You're wonderful, but my answer is no.
+INTRO — Hero (Puck): No... I understand. I just wanted you to know how I feel.
+INTRO — Lina (Zephyr): Wait! Who are you? Put me down!
+INTRO — Hero (Puck): Lina! Hold on! I'm coming for you!
+
+SUIT UP — Hero (Puck): She may have said no... but I will not leave her behind. Lina, stay strong. I am coming.
+
+ENDING, park (files in Assets/Audio/Voice)
+ending_1.wav — Lina (Zephyr): You came back for me. Thank you...   [cut from ending_voice.wav]
+ending_2.wav — Lina (Zephyr): Thank you for saving me. But... I don't love you.
+ending_3.wav — Hero (Puck): After everything I did for you?
+ending_4.wav — Hero (Puck): Not again.
+ending_gasp.wav — Lina (Zephyr): Ah!
+
+ENDING, bar
+ending_5.wav — Kidnapper (Algenib): Five hits. You throw hard.
+ending_6.wav — Hero (Puck): You took her from me.
+ending_7.wav — Kidnapper (Algenib): She said no to me too, you know.
+ending_8.wav — Kidnapper (Algenib): Well... she won't be saying no to anyone now.
+ending_laugh_1.wav — Kidnapper (Algenib): loud evil laugh
+ending_laugh_2.wav — Hero (Puck): joins in, low at first, then bursts out
+ending_9.wav — Hero (Puck): Then pour another one.
+
+ending_2 to ending_gasp were made with Gemini TTS: see AgentScripts/make_voice.py. To replace one, keep the file name.
